@@ -61,7 +61,10 @@ class BackupRestoreInstrumentedTest {
 
     private fun openSettings() {
         compose.onNodeWithTag("open-settings").performClick()
-        compose.awaitTag("backup-now", 10000)
+        // Waited for as present, not as displayed: the backup rows sit below the fold on this screen,
+        // and asking for "displayed" here fails a row that is merely off-screen and perfectly tappable
+        // once it has been scrolled to.
+        compose.awaitTag("backup-now", 10000, mustBeDisplayed = false)
     }
 
     /**
@@ -72,8 +75,9 @@ class BackupRestoreInstrumentedTest {
      * screen and the wait times out.
      */
     private fun tapRow(tag: String) {
-        compose.awaitTag(tag, 10000)
+        compose.awaitTag(tag, 10000, mustBeDisplayed = false)
         compose.onNodeWithTag(tag).scrollToIfPossible()
+        compose.awaitTag(tag, 5000)
         compose.onNodeWithTag(tag).performClick()
     }
 
