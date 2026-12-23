@@ -1,0 +1,84 @@
+package com.shoughi.calendar
+
+import android.graphics.Bitmap
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import java.io.File
+import java.io.FileOutputStream
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * The tour: one real capture of every screen, taken from the running app.
+ *
+ * These are screenshots of the app on the emulator, not pictures drawn from the design code: what is
+ * saved is what the phone showed. The files land in the app's own external folder, which the workflow
+ * pulls off the device, because the emulator is gone the moment the run ends.
+ */
+@RunWith(AndroidJUnit4::class)
+class ScreensTourTest {
+
+    @get:Rule
+    val compose = createAndroidComposeRule<MainActivity>()
+
+    private fun save(name: String) {
+        compose.waitForIdle()
+        val bitmap: Bitmap = framebufferScreenshot()
+        val dir = File(
+            InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir(null),
+            "evidence"
+        ).apply { mkdirs() }
+        FileOutputStream(File(dir, name)).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    private fun await(tag: String, timeoutMs: Long = 15_000) {
+        compose.waitUntil(timeoutMs) {
+            compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    private fun tap(tag: String) {
+        compose.awaitTag(tag, 10_000, mustBeDisplayed = false)
+        compose.onNodeWithTag(tag).scrollToIfPossible()
+        compose.onNodeWithTag(tag).performClick()
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun everyScreenPhotographed() {
+        await("month-screen")
+        compose.onNodeWithTag("add-event-fab").performClick()
+        await("quick-add-field", 10_000)
+        compose.onNodeWithTag("quick-add-field").performTextInput("بكرة ١٠ الصبح مراجعة في نادي النيل")
+        compose.awaitStill()
+        save("01-event-editor.png")
+        tap("save-event")
+        compose.waitUntil(15_000) {
+            compose.onAllNodesWithTag("quick-add-field").fetchSemanticsNodes().isEmpty()
+        }
+        await("month-screen")
+        save("02-month.png")
+
+        tap("view-tab-1"); await("week-screen"); save("03-week.png")
+        tap("view-tab-2"); await("day-screen"); save("04-day.png")
+        tap("view-tab-3"); await("year-screen"); save("05-year.png")
+        tap("view-tab-4"); await("agenda-screen"); save("06-agenda.png")
+        tap("view-tab-0"); await("month-screen")
+
+        tap("open-settings"); await("row-theme"); save("07-settings.png")
+        tap("row-google-sync"); await("google-sign-in"); save("08-google-sync.png")
+        compose.backToPreviousScreen(); await("row-theme")
+        tap("row-widget-style"); await("widget-style-CLEAR"); save("09-widget-style.png")
+        compose.backToPreviousScreen(); await("row-theme")
+        tap("about-row")
+        compose.waitForIdle()
+        Thread.sleep(600)
+        save("10-about.png")
+    }
+}

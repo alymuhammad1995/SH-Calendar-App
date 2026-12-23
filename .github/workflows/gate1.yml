@@ -12,7 +12,7 @@ on:
 
 jobs:
   gate1:
-    name: API ${{ matrix.api }}
+    name: API ${{ matrix.api }}${{ matrix.screen && format(' {0}', matrix.screen) || '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     strategy:
@@ -22,9 +22,47 @@ jobs:
           - api: 24
             arch: x86
             target: default
+            profile: pixel_5
+          - api: 26
+            arch: x86
+            target: default
+            profile: pixel_5
+          - api: 29
+            arch: x86
+            target: default
+            profile: pixel_5
+          - api: 31
+            arch: x86_64
+            target: default
+            profile: pixel_5
+          - api: 33
+            arch: x86_64
+            target: default
+            profile: pixel_5
+          - api: 35
+            arch: x86_64
+            target: default
+            profile: pixel_5
+          - api: 36
+            arch: x86_64
+            target: default
+            profile: pixel_5
+          - api: 37
+            arch: x86_64
+            target: default
+            profile: pixel_5
+          # The same suite on a small phone and on a tablet: "any Android phone" is a size
+          # question as much as a version one.
           - api: 34
             arch: x86_64
             target: default
+            profile: Nexus 4
+            screen: small
+          - api: 34
+            arch: x86_64
+            target: default
+            profile: Nexus 10
+            screen: large
     steps:
       - uses: actions/checkout@v4
 
@@ -65,7 +103,7 @@ jobs:
           api-level: ${{ matrix.api }}
           target: ${{ matrix.target }}
           arch: ${{ matrix.arch }}
-          profile: pixel_5
+          profile: ${{ matrix.profile }}
           disable-animations: true
           # A cold API 24 image can take longer than the default boot wait to come up.
           emulator-boot-timeout: 900
@@ -115,6 +153,8 @@ jobs:
             # When something fails, what the phone was showing and what it logged is the evidence.
             adb exec-out screencap -p > app/build/gate1/screen.png 2>/dev/null || true
             adb logcat -d > app/build/gate1/logcat.txt 2>/dev/null || true
+            # The app's own captures: the screenshots the tour and the other tests took while running.
+            adb pull /sdcard/Android/data/com.shoughi.calendar/files/evidence app/build/gate1/evidence 2>/dev/null || true
             ls -la app/build/gate1 || true
             exit ${STATUS:-0}
 
@@ -156,7 +196,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: gate1-api${{ matrix.api }}-report
+          name: gate1-api${{ matrix.api }}${{ matrix.screen && format('-{0}', matrix.screen) || '' }}-report
           path: |
             app/build/reports/androidTests/connected/**
             app/build/outputs/androidTest-results/**
