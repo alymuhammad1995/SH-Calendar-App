@@ -159,9 +159,7 @@ jobs:
             # because the build under test is debuggable.
             mkdir -p app/build/gate1/evidence
             adb pull /sdcard/Android/data/com.shoughi.calendar/files/evidence app/build/gate1/evidence 2>/dev/null || true
-            for f in $(adb shell run-as com.shoughi.calendar ls files/evidence 2>/dev/null | tr -d '\r'); do
-              adb exec-out run-as com.shoughi.calendar cat "files/evidence/$f" > "app/build/gate1/evidence/$f" 2>/dev/null || true
-            done
+            for f in $(adb shell run-as com.shoughi.calendar ls files/evidence 2>/dev/null | tr -d '\r'); do adb exec-out run-as com.shoughi.calendar cat "files/evidence/$f" > "app/build/gate1/evidence/$f" 2>/dev/null || true; done
             ls -la app/build/gate1/evidence || true
             ls -la app/build/gate1 || true
             exit ${STATUS:-0}
