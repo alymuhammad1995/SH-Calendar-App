@@ -50,7 +50,7 @@ class ThemeSettingInstrumentedTest {
         val bitmap: Bitmap = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
             compose.onRoot().captureToImage().asAndroidBitmap()
         } else {
-            InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
+            framebufferScreenshot()
         }
         val pixel = bitmap.getPixel(2, 2)
         val r = (pixel shr 16) and 0xFF
@@ -63,7 +63,7 @@ class ThemeSettingInstrumentedTest {
         val bitmap: Bitmap = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
             compose.onRoot().captureToImage().asAndroidBitmap()
         } else {
-            InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
+            framebufferScreenshot()
         }
         val dir = File(
             InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir(null),

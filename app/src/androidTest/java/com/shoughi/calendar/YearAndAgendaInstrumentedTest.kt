@@ -60,7 +60,7 @@ class YearAndAgendaInstrumentedTest {
                 .executeShellCommand("cmd statusbar collapse").close()
         }
         Thread.sleep(1200)
-        val bitmap: Bitmap = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
+        val bitmap: Bitmap = framebufferScreenshot()
         val dir = File(
             InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir(null),
             "evidence"
@@ -210,7 +210,7 @@ class YearAndAgendaInstrumentedTest {
         val frame = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
             compose.onRoot().captureToImage().asAndroidBitmap()
         } else {
-            InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
+            framebufferScreenshot()
         }
         val dir = File(
             InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir(null),
