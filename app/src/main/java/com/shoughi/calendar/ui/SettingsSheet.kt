@@ -219,7 +219,13 @@ fun SettingsSheet(
                     icon = Icons.Filled.Language,
                     tint = inkTint(),
                     label = stringResource(R.string.settings_world_clock),
-                    value = stringResource(R.string.world_clock_count, worldCities.size),
+                    // A bare number read as a stray dot on the row; the row says what the number is,
+                    // and says so in words when there is nothing to count.
+                    value = if (worldCities.isEmpty()) {
+                        stringResource(R.string.world_clock_none)
+                    } else {
+                        stringResource(R.string.world_clock_count, worldCities.size)
+                    },
                     tag = "row-world-clock",
                     divider = true,
                     chevron = true,
