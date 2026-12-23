@@ -30,11 +30,23 @@ class ScreensTourTest {
     private fun save(name: String) {
         compose.waitForIdle()
         val bitmap: Bitmap = framebufferScreenshot()
+        val bytes = java.io.ByteArrayOutputStream().use { out ->
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+            out.toByteArray()
+        }
         val dir = File(
             InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir(null),
             "evidence"
         ).apply { mkdirs() }
-        FileOutputStream(File(dir, name)).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        File(dir, name).writeBytes(bytes)
+        // Also through the log. The runner cannot read another app's folder on newer API levels, and a
+        // pull that fails quietly left the screenshots on a dead emulator twice. The log always comes
+        // home; the bytes are chunked because logcat drops very long lines.
+        val encoded = android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP)
+        encoded.chunked(2000).forEachIndexed { index, part ->
+            android.util.Log.i("SCREENSHOT", name + "#" + index + ":" + part)
+        }
+        android.util.Log.i("SCREENSHOT-DONE", name)
     }
 
     private fun await(tag: String, timeoutMs: Long = 15_000) {
