@@ -53,6 +53,27 @@ What has actually been proven on the emulator: the app installs beside the legac
 and the instrumented suite has run end to end on API 34 (33 tests, one of them the live gate skipping
 itself for want of a token). The suite has not yet had a run with zero failures.
 
+**Gate 1 result, 23 December 2026: green on both API levels.** Run
+`https://github.com/alymuhammad1995/SH-Calendar-App/actions/runs/51388614644` on commit `93f91dc`:
+API 24 and API 34, 0 failures, one skip on each (the live gate skipping itself while Gate 1 was the
+question). The legacy APK came from its own release with its SHA-256 checked, installed beside this
+build, both apps launched, and the whole instrumented suite ran.
+
+**Live-sync gate result, 23 December 2026: green.** Run
+`https://github.com/alymuhammad1995/SH-Calendar-App/actions/runs/51397335047` on commit `f4c3793`:
+the gate created a calendar of its own, created an event in it, took an edit made on Google, kept a
+weekly series as one series, deleted an event here so the deletion reached Google, took a deletion
+made on Google, and deleted the test calendar afterwards. Nothing outside that calendar was touched,
+and his real calendars were never written to. One test, 0 failures, 0 skips.
+
+What those two gates do **not** prove: the app's own sign-in screen on his phone, which no emulator
+can prove for him, and anything about a release build, which waits for his word.
+
+**Account note (23 December 2026):** the private repository's Actions minutes ran out and the
+account's spending limit is zero, so the gates moved to the public repository `SH-Calendar-App`,
+where Actions is free. That is also why no signing key and no copy of the old app's APK is in the
+tree: `docs/SIGNING.md` records where both keys live.
+
 **Blocked on the account, not the code (23 December 2026):** GitHub stopped starting jobs, saying
 "recent account payments have failed or your spending limit needs to be increased". Until that is
 settled on the account neither gate can run, and nothing may be reported as green on the strength of
