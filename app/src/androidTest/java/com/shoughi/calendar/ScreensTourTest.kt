@@ -49,10 +49,17 @@ class ScreensTourTest {
         // Also through the log. The runner cannot read another app's folder on newer API levels, and a
         // pull that fails quietly left the screenshots on a dead emulator twice. The log always comes
         // home; the bytes are chunked because logcat drops very long lines.
+        // Two passes of small chunks: logcat drops lines under load, and a dropped line in one pass
+        // is recovered from the other. A truncated PNG is not a screenshot, so completeness matters
+        // more than brevity here.
         val encoded = android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP)
-        encoded.chunked(2000).forEachIndexed { index, part ->
-            android.util.Log.i("SCREENSHOT", name + "#" + index + ":" + part)
+        val chunks = encoded.chunked(800)
+        repeat(2) { pass ->
+            chunks.forEachIndexed { index, part ->
+                android.util.Log.i("SCREENSHOT", name + "#" + index + "#" + pass + ":" + part)
+            }
         }
+        android.util.Log.i("SCREENSHOT-COUNT", name + "#" + chunks.size)
         android.util.Log.i("SCREENSHOT-DONE", name)
     }
 
