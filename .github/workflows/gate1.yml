@@ -158,8 +158,16 @@ jobs:
             # API levels and it failed silently, so the files are read through run-as, which works
             # because the build under test is debuggable.
             mkdir -p app/build/gate1/evidence
-            adb pull /sdcard/Android/data/com.shoughi.calendar/files/evidence app/build/gate1/evidence 2>/dev/null || true
-            for f in $(adb shell run-as com.shoughi.calendar ls files/evidence 2>/dev/null | tr -d '\r'); do adb exec-out run-as com.shoughi.calendar cat "files/evidence/$f" > "app/build/gate1/evidence/$f" 2>/dev/null || true; done
+            adb exec-out run-as com.shoughi.calendar cat files/evidence/01-event-editor.png > app/build/gate1/evidence/01-event-editor.png 2>/dev/null || true
+            adb exec-out run-as com.shoughi.calendar cat files/evidence/02-month.png > app/build/gate1/evidence/02-month.png 2>/dev/null || true
+            adb exec-out run-as com.shoughi.calendar cat files/evidence/03-week.png > app/build/gate1/evidence/03-week.png 2>/dev/null || true
+            adb exec-out run-as com.shoughi.calendar cat files/evidence/04-day.png > app/build/gate1/evidence/04-day.png 2>/dev/null || true
+            adb exec-out run-as com.shoughi.calendar cat files/evidence/05-year.png > app/build/gate1/evidence/05-year.png 2>/dev/null || true
+            adb exec-out run-as com.shoughi.calendar cat files/evidence/06-agenda.png > app/build/gate1/evidence/06-agenda.png 2>/dev/null || true
+            adb exec-out run-as com.shoughi.calendar cat files/evidence/07-settings.png > app/build/gate1/evidence/07-settings.png 2>/dev/null || true
+            adb exec-out run-as com.shoughi.calendar cat files/evidence/08-google-sync.png > app/build/gate1/evidence/08-google-sync.png 2>/dev/null || true
+            adb exec-out run-as com.shoughi.calendar cat files/evidence/09-widget-style.png > app/build/gate1/evidence/09-widget-style.png 2>/dev/null || true
+            adb exec-out run-as com.shoughi.calendar cat files/evidence/10-about.png > app/build/gate1/evidence/10-about.png 2>/dev/null || true
             ls -la app/build/gate1/evidence || true
             ls -la app/build/gate1 || true
             exit ${STATUS:-0}

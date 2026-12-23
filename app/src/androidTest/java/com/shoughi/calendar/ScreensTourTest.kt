@@ -38,7 +38,14 @@ class ScreensTourTest {
             InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir(null),
             "evidence"
         ).apply { mkdirs() }
+        val internal = File(
+            InstrumentationRegistry.getInstrumentation().targetContext.filesDir,
+            "evidence"
+        ).apply { mkdirs() }
         File(dir, name).writeBytes(bytes)
+        // The internal copy too: the runner reads that one through `run-as`, which needs no storage
+        // permission, and it is the only route that has not dropped a file in transit.
+        File(internal, name).writeBytes(bytes)
         // Also through the log. The runner cannot read another app's folder on newer API levels, and a
         // pull that fails quietly left the screenshots on a dead emulator twice. The log always comes
         // home; the bytes are chunked because logcat drops very long lines.
