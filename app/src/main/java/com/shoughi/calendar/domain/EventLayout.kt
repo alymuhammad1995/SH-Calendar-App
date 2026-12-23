@@ -10,10 +10,16 @@ data class LaidOutEvent(
     val start: LocalDateTime,
     val end: LocalDateTime,
     val column: Int,
-    val columnCount: Int
+    /** How many lanes the drawing divides the width into: never more than [EventLayout.MAX_LANES]. */
+    val columnCount: Int,
+    /** How many further events share this lane, drawn under it with an offset. */
+    val hiddenBehind: Int = 0
 )
 
 object EventLayout {
+
+    /** The most lanes an hour column is ever divided into; beyond this, events share a lane. */
+    const val MAX_LANES = 3
 
     /**
      * Groups events that overlap into clusters and spreads each cluster across columns. Every event
@@ -29,8 +35,15 @@ object EventLayout {
 
         fun flush() {
             if (cluster.isEmpty()) return
-            val count = cluster.maxOf { it.column } + 1
-            cluster.forEach { result.add(it.copy(columnCount = count)) }
+            val raw = cluster.maxOf { it.column } + 1
+            // Past a few lanes a week column is a sliver and a title has nowhere to go, so the width
+            // stops dividing there and the extra events share the last lane, offset and counted.
+            val lanes = raw.coerceAtMost(MAX_LANES)
+            val perLane = cluster.groupingBy { it.column.coerceAtMost(lanes - 1) }.eachCount()
+            cluster.forEach { event ->
+                val lane = event.column.coerceAtMost(lanes - 1)
+                result.add(event.copy(column = lane, columnCount = lanes, hiddenBehind = (perLane[lane] ?: 1) - 1))
+            }
             cluster = mutableListOf()
             clusterEnd = null
         }

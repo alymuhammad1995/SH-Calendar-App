@@ -209,7 +209,15 @@ fun DayColumn(
             events.forEach { event ->
                 val startMinutes = event.start.hour * 60 + event.start.minute
                 val minutes = Duration.between(event.start, event.end).toMinutes().coerceAtLeast(15)
-                val slot = gridWidth / event.columnCount
+                val lanes = event.columnCount.coerceAtLeast(1)
+                val byLane = gridWidth / lanes
+                // A week column is about forty dp on a phone. Splitting that into lanes gives a sliver
+                // with room for "..", which is worse than showing one event wide and saying how many
+                // share the hour, so below a usable lane width the blocks take the whole column and
+                // step back a few dp each.
+                val stacked = byLane < 44.dp
+                val slot = if (stacked) gridWidth else byLane
+                val shiftX = if (stacked) 4.dp * event.column else byLane * event.column
                 // A week column on a small phone is about forty dp wide: there is room for a couple of
                 // words, and printing a time under them only pushes the words out of the block.
                 val narrow = slot < 64.dp
@@ -220,7 +228,7 @@ fun DayColumn(
                 val taller = if (dragging?.mode == DragMode.RESIZE) with(density) { dragging.dragPx.toDp() } else 0.dp
                 Box(
                     modifier = Modifier
-                        .offset(x = slot * event.column, y = HourRowHeight * (startMinutes / 60f) + shift)
+                        .offset(x = shiftX, y = HourRowHeight * (startMinutes / 60f) + shift)
                         .width(slot)
                         .height((HourRowHeight * (minutes / 60f)).coerceAtLeast(28.dp) + taller)
                         .padding(end = 1.dp)
