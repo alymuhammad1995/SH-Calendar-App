@@ -74,17 +74,15 @@ jobs:
             adb shell input keyevent KEYCODE_WAKEUP || true
             adb shell wm dismiss-keyguard || true
             adb shell svc power stayon true || true
-            ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon
-            adb install -r app/build/outputs/apk/debug/app-debug.apk
-            adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-            adb shell am instrument -w \
-              -e class com.shoughi.calendar.LiveSyncGateTest \
-              -e requireToken true \
-              -e googleToken "$GOOGLE_ACCESS_TOKEN" \
-              com.shoughi.calendar.test/androidx.test.runner.AndroidJUnitRunner | tee live-sync.txt
-            STATUS=${PIPESTATUS[0]}
-            adb exec-out screencap -p > live-sync-screen.png 2>/dev/null || true
-            exit $STATUS
+            mkdir -p app/build/gate1
+            # Gradle runs the one class, because it knows the runner component, the test package and
+            # where the results go. A hand-rolled `am instrument` printed its own usage and proved
+            # nothing at all.
+            ./gradlew :app:connectedDebugAndroidTest --no-daemon -Pandroid.testInstrumentationRunnerArguments.class=com.shoughi.calendar.LiveSyncGateTest -Pandroid.testInstrumentationRunnerArguments.requireToken=true -Pandroid.testInstrumentationRunnerArguments.googleToken="$GOOGLE_ACCESS_TOKEN" || STATUS=$?
+            adb exec-out screencap -p > app/build/gate1/screen.png 2>/dev/null || true
+            adb logcat -d > app/build/gate1/logcat.txt 2>/dev/null || true
+            ls -la app/build/gate1 || true
+            exit ${STATUS:-0}
 
       - name: The live gate is green only if it actually ran
         if: always()
@@ -121,6 +119,7 @@ jobs:
         with:
           name: live-sync-output
           path: |
-            live-sync.txt
-            live-sync-screen.png
+            app/build/reports/androidTests/connected/**
+            app/build/outputs/androidTest-results/**
+            app/build/gate1/**
           if-no-files-found: ignore
