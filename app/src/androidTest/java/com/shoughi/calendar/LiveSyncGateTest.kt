@@ -124,13 +124,16 @@ class LiveSyncGateTest {
             assertTrue(series.single().recurrence!!.contains("WEEKLY"))
 
             // 4. a delete made here travels up, and the row goes with it
-            val doomed = store.rows.first()
+            // A row that came from Google is tombstoned, not removed: that is how the app deletes it
+            // (EventRepository.delete), and it is what lets the deletion reach Google at all. Removing
+            // the row first leaves nothing to send, which is what this step used to do.
+            val doomed = store.rows.first { it.remoteId != null }
             val doomedRemote = doomed.remoteId
-            store.delete(doomed.id)
             val at = store.rows.indexOfFirst { it.id == doomed.id }
-            if (at >= 0) store.rows[at] = store.rows[at].copy(deletedAt = System.currentTimeMillis())
+            store.rows[at] = store.rows[at].copy(deletedAt = System.currentTimeMillis())
             val (fourth, _) = engine.sync(accessToken, testCalendar, 1, System.currentTimeMillis() - 1, null)
             assertEquals("the deletion goes up", 1, fourth.deletedThere)
+            assertTrue("the row goes once Google has been told", store.rows.none { it.id == doomed.id })
             assertTrue(eventsIn(accessToken, testCalendar).none { it.id == doomedRemote })
 
             // 5. a delete made on Google comes down
