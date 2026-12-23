@@ -1,0 +1,17 @@
+# Build output and machine-local state: never committed.
+.gradle/
+build/
+app/build/
+*/build/
+local.properties
+.idea/
+*.iml
+.DS_Store
+.kotlin/
+
+# Never in this repository: the old app's binary belongs to its own release, and a signing key in a
+# public repository is a key anyone can sign a fake upgrade with.
+ci/legacy/*.apk
+keystore/
+*.jks
+release.properties

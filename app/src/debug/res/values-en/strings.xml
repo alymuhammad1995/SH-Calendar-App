@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      The preview build says so in the language the app is in. The Arabic name lives in
+      values/strings.xml; without this file an app set to English still read "معاينة".
+    -->
+    <string name="app_name">SH-Calendar preview</string>
+</resources>

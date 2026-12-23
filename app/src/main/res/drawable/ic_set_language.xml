@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Drawn by hold-share/tests/redraw_icons.py: one 24dp grid, one colour, round caps and
+     joins, curves as Beziers rather than traced pixels or sampled points. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:strokeColor="#FF2F7D6C" android:strokeWidth="1.6"
+        android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:fillColor="@android:color/transparent"
+        android:pathData="M20.4 12 C20.4 7.36 16.64 3.6 12 3.6 C7.36 3.6 3.6 7.36 3.6 12 C3.6 16.64 7.36 20.4 12 20.4 C16.64 20.4 20.4 16.64 20.4 12 Z" />
+    <path android:strokeColor="#FF2F7D6C" android:strokeWidth="1.6"
+        android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:fillColor="@android:color/transparent"
+        android:pathData="M12 3.6 C14.32 3.6 16.2 7.36 16.2 12 C16.2 16.64 14.32 20.4 12 20.4 C9.68 20.4 7.8 16.64 7.8 12 C7.8 7.36 9.68 3.6 12 3.6" />
+    <path android:strokeColor="#FF2F7D6C" android:strokeWidth="1.6"
+        android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:fillColor="@android:color/transparent"
+        android:pathData="M3.7 12 H20.3" />
+</vector>

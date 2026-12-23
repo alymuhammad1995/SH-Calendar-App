@@ -1,0 +1,151 @@
+package com.shoughi.calendar.data
+
+import com.shoughi.calendar.domain.QuickEvent
+import com.shoughi.calendar.domain.Recurrence
+import com.shoughi.calendar.domain.RecurrenceBasis
+import com.shoughi.calendar.domain.Reminders
+import java.time.LocalDate
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import java.time.Instant
+import java.time.LocalDateTime
+import java.time.ZoneId
+
+data class CalendarEvent(
+    val id: Long,
+    val title: String,
+    val start: LocalDateTime,
+    val durationMinutes: Int = 60,
+    /** True when the event takes whole days rather than hours. */
+    val allDay: Boolean = false,
+    val note: String? = null,
+    val location: String? = null,
+    val reminders: List<Int> = Reminders.DEFAULT,
+    val calendarId: Long = 1,
+    /** The colour he picked for this event alone, or null to wear its calendar's colour. */
+    val colorArgb: Long? = null,
+    val recurrence: Recurrence = Recurrence.NONE,
+    /** Whether a monthly or yearly repeat counts Gregorian or Hijri months and years. */
+    val recurrenceBasis: RecurrenceBasis = RecurrenceBasis.GREGORIAN,
+    val exceptions: Set<LocalDate> = emptySet(),
+    val until: LocalDate? = null
+)
+
+class EventRepository(private val dao: EventDao, private val zone: ZoneId = ZoneId.systemDefault()) {
+
+    fun observeAll(): Flow<List<CalendarEvent>> = dao.observeAll().map { list -> list.map { it.toDomain(zone) } }
+
+    suspend fun add(
+        event: QuickEvent,
+        recurrence: Recurrence = Recurrence.NONE,
+        reminders: List<Int> = listOf(event.reminderMinutesBefore),
+        calendarId: Long = 1,
+        recurrenceBasis: RecurrenceBasis = RecurrenceBasis.GREGORIAN,
+        colorArgb: Long? = null
+    ): Long = dao.insert(
+        EventEntity(
+            title = event.title,
+            startAt = event.start.atZone(zone).toInstant().toEpochMilli(),
+            durationMinutes = event.durationMinutes,
+            allDay = event.allDay,
+            note = event.note,
+            colorArgb = colorArgb,
+            location = event.location,
+            // The first offset keeps the original column, the rest ride along beside it.
+            reminderMinutesBefore = reminders.firstOrNull(),
+            extraReminders = Reminders.encode(reminders.drop(1)),
+            calendarId = calendarId,
+            recurrence = recurrence.name,
+            recurrenceBasis = recurrenceBasis.key
+        )
+    )
+
+    /**
+     * "This and all following": ends the series the day before [date] and starts a new series
+     * from [date] with the same title and rule. Everything before the split is untouched.
+     */
+    suspend fun splitSeries(id: Long, date: LocalDate) {
+        val entity = dao.byId(id) ?: return
+        val start = java.time.LocalDateTime.ofInstant(
+            java.time.Instant.ofEpochMilli(entity.startAt), zone
+        )
+        val offset = java.time.temporal.ChronoUnit.DAYS.between(start.toLocalDate(), date)
+        if (offset <= 0) return
+        val newStart = start.plusDays(offset)
+        dao.setUntil(id, date.minusDays(1).toString())
+        dao.insert(
+            entity.copy(
+                id = 0,
+                startAt = newStart.atZone(zone).toInstant().toEpochMilli(),
+                exceptions = "",
+                until = entity.until
+            )
+        )
+    }
+
+    /** A drag or a resize: the event keeps its identity, its title and its reminders. */
+    suspend fun moveTo(id: Long, start: LocalDateTime, durationMinutes: Int) =
+        dao.updateTiming(id, start.atZone(zone).toInstant().toEpochMilli(), durationMinutes)
+
+    /** Removes one occurrence from a series without touching the rest. */
+    suspend fun skipOccurrence(id: Long, date: LocalDate) {
+        val entity = dao.byId(id) ?: return
+        val existing = entity.exceptions.split(',').filter { it.isNotBlank() }.toMutableSet()
+        existing.add(date.toString())
+        dao.updateExceptions(id, existing.joinToString(","))
+    }
+
+    suspend fun upcoming(from: Instant): List<CalendarEvent> =
+        dao.from(from.toEpochMilli()).map { it.toDomain(zone) }
+
+    suspend fun byId(id: Long): CalendarEvent? = dao.byId(id)?.toDomain(zone)
+
+    /**
+     * Deleting an event deletes it here at once, and leaves a tombstone behind when Google has a
+     * copy, so the sync can carry the deletion up. An event that never went to Google is removed
+     * outright: there is nothing to tell.
+     */
+    suspend fun delete(id: Long) {
+        val row = dao.byIdIncludingDeleted(id) ?: return
+        if (row.remoteId == null) dao.delete(id) else dao.markDeleted(id, System.currentTimeMillis())
+    }
+
+    fun domainOf(entity: EventEntity): CalendarEvent = entity.toDomain(zone)
+
+    fun entityOf(event: CalendarEvent): EventEntity = EventEntity(
+        id = event.id,
+        title = event.title,
+        startAt = event.start.atZone(zone).toInstant().toEpochMilli(),
+        durationMinutes = event.durationMinutes,
+        allDay = event.allDay,
+        note = event.note,
+        location = event.location,
+        reminderMinutesBefore = event.reminders.firstOrNull(),
+        extraReminders = Reminders.encode(event.reminders.drop(1)),
+        calendarId = event.calendarId,
+        recurrence = event.recurrence.name,
+        recurrenceBasis = event.recurrenceBasis.key,
+        exceptions = event.exceptions.joinToString(",") { it.toString() },
+        until = event.until?.toString(),
+        colorArgb = event.colorArgb
+    )
+
+    private fun EventEntity.toDomain(zone: ZoneId) = CalendarEvent(
+        colorArgb = colorArgb,
+        id = id,
+        title = title,
+        start = LocalDateTime.ofInstant(Instant.ofEpochMilli(startAt), zone),
+        durationMinutes = durationMinutes,
+        allDay = allDay,
+        note = note,
+        location = location,
+        reminders = listOfNotNull(reminderMinutesBefore) + Reminders.parse(extraReminders),
+        calendarId = calendarId,
+        recurrence = Recurrence.fromStorage(recurrence),
+        recurrenceBasis = RecurrenceBasis.from(recurrenceBasis),
+        exceptions = exceptions.split(',').filter { it.isNotBlank() }.mapNotNull {
+            runCatching { LocalDate.parse(it) }.getOrNull()
+        }.toSet(),
+        until = until?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+    )
+}

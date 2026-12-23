@@ -1,0 +1,708 @@
+package com.shoughi.calendar.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Checklist
+import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.shoughi.calendar.data.CalendarEvent
+import com.shoughi.calendar.R
+import com.shoughi.calendar.domain.CalendarFilter
+import com.shoughi.calendar.domain.CalendarInfo
+import com.shoughi.calendar.domain.EventRef
+import com.shoughi.calendar.ui.theme.ThemeSettings
+import com.shoughi.calendar.domain.RecurrenceExpander
+import kotlinx.coroutines.launch
+import java.time.DayOfWeek
+import java.time.LocalDate
+import com.shoughi.calendar.domain.HijriDate
+
+/** Month, week and day in one screen, with the quick-add sheet and the single add button. */
+/**
+ * The Hijri occasions as events on the grid. They are computed rather than stored, so they follow the
+ * sighting shift for free, and their names follow the app's language with everything else.
+ */
+internal fun hijriOccasionEvents(
+    rangeStart: LocalDate,
+    rangeEnd: LocalDate,
+    row: CalendarInfo?,
+    arabic: Boolean,
+    hijriAdjustment: Int
+): List<CalendarEvent> {
+    if (row == null || !row.visible) return emptyList()
+    return com.shoughi.calendar.domain.HijriOccasions
+        .between(rangeStart, rangeEnd, hijriAdjustment)
+        .mapIndexed { index, (occasion, date) ->
+            CalendarEvent(
+                id = -(index + 1L),
+                title = occasion.name(arabic),
+                start = date.atStartOfDay(),
+                allDay = true,
+                reminders = emptyList(),
+                calendarId = row.id
+            )
+        }
+}
+
+/**
+ * Deleting an event asks once, and a repeating event asks which ones. The choices are stacked rather
+ * than put in one row: three buttons in a row put the third one off the edge of a 320dp phone, and in
+ * English their labels are longer still.
+ */
+@Composable
+internal fun DeleteEventDialog(
+    title: String,
+    repeating: Boolean,
+    onThisOnly: () -> Unit,
+    onThisAndFollowing: () -> Unit,
+    onAll: () -> Unit,
+    onCancel: () -> Unit
+) {
+    // The words are read here, in the screen's own composition, and handed to the dialog as text:
+    // a dialog opens in a window of its own whose context is the activity's, so a string read inside
+    // it comes back in the phone's language rather than the app's.
+    val question = androidx.compose.ui.res.stringResource(
+        if (repeating) com.shoughi.calendar.R.string.delete_repeating_question
+        else com.shoughi.calendar.R.string.delete_confirm
+    )
+    val thisOnlyLabel = androidx.compose.ui.res.stringResource(R.string.delete_this_only)
+    val thisAndFollowingLabel = androidx.compose.ui.res.stringResource(R.string.delete_this_and_following)
+    val allLabel = androidx.compose.ui.res.stringResource(R.string.delete_all)
+    val deleteLabel = androidx.compose.ui.res.stringResource(R.string.delete)
+    val cancelLabel = androidx.compose.ui.res.stringResource(R.string.cancel)
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onCancel,
+        title = { Text(title) },
+        text = {
+            Column {
+                Text(text = question)
+                if (repeating) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
+                        TextButton(
+                            onClick = onThisOnly,
+                            modifier = Modifier.fillMaxWidth().testTag("delete-this-only")
+                        ) {
+                            Text(thisOnlyLabel)
+                        }
+                        TextButton(
+                            onClick = onThisAndFollowing,
+                            modifier = Modifier.fillMaxWidth().testTag("delete-this-and-following")
+                        ) {
+                            Text(thisAndFollowingLabel)
+                        }
+                        TextButton(
+                            onClick = onAll,
+                            modifier = Modifier.fillMaxWidth().testTag("delete-all")
+                        ) {
+                            Text(allLabel)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            if (repeating) {
+                TextButton(onClick = onCancel) {
+                    Text(cancelLabel)
+                }
+            } else {
+                TextButton(onClick = onAll, modifier = Modifier.testTag("delete-one")) {
+                    Text(deleteLabel)
+                }
+            }
+        },
+        dismissButton = {
+            if (repeating) {
+                null
+            } else {
+                TextButton(onClick = onCancel) {
+                    Text(cancelLabel)
+                }
+            }
+        }
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun CalendarScreen(
+    viewModel: MonthViewModel = viewModel(),
+    arabic: Boolean = true
+) {
+    val context = LocalContext.current
+    val events by viewModel.events.collectAsStateWithLifecycle()
+    val calendars by viewModel.calendars.collectAsStateWithLifecycle()
+    var showCalendars by remember { mutableStateOf(false) }
+    var showSearch by remember { mutableStateOf(false) }
+    var showSettings by remember { mutableStateOf(false) }
+    var showTasks by remember { mutableStateOf(false) }
+    val tasks by viewModel.tasks.collectAsStateWithLifecycle()
+    // The home screen widget shows the same events; it is refreshed whenever they change.
+    androidx.compose.runtime.LaunchedEffect(events) {
+        com.shoughi.calendar.widget.CalendarWidgets.refreshAll(context)
+    }
+    // A hidden calendar hides its events everywhere; before the calendars have loaded, everything
+    // shows rather than nothing.
+    val visibleEvents = remember(events, calendars) {
+        if (calendars.isEmpty()) events else events.filter { event ->
+            calendars.any { it.id == event.calendarId && it.visible }
+        }
+    }
+    var mode by rememberSaveable { mutableIntStateOf(0) }
+    var showSheet by remember { mutableStateOf(false) }
+    // Fully expanded from the moment it opens. At half height the sheet grew under the thumb the
+    // first time anything scrolled, which moves every button a person is about to press.
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scope = rememberCoroutineScope()
+
+    val yearStart = viewModel.visibleMonth.atDay(1).withDayOfYear(1)
+    val rangeStart = yearStart.minusDays(7)
+    val rangeEnd = yearStart.plusYears(1).minusDays(1).plusDays(7)
+    // The Hijri occasions are computed, not stored: they are dates the converter knows, so they
+    // follow the sighting shift for free. They carry the occasions calendar's own row, which means
+    // hiding that calendar hides them like any other event.
+    val occasionEvents = remember(rangeStart, rangeEnd, calendars, viewModel.hijriAdjustment, arabic) {
+        val row = calendars.firstOrNull { it.name == com.shoughi.calendar.domain.HijriOccasions.CALENDAR_NAME }
+        hijriOccasionEvents(rangeStart, rangeEnd, row, arabic, viewModel.hijriAdjustment)
+    }
+    val eventsWithOccasions = remember(visibleEvents, occasionEvents) {
+        visibleEvents + occasionEvents.filter { occasion ->
+            visibleEvents.none { it.start.toLocalDate() == occasion.start.toLocalDate() && it.title == occasion.title }
+        }
+    }
+    val expanded = remember(eventsWithOccasions, rangeStart, rangeEnd) {
+        eventsWithOccasions.flatMap { event ->
+            RecurrenceExpander.occurrences(
+                start = event.start,
+                recurrence = event.recurrence,
+                exceptions = event.exceptions,
+                from = rangeStart,
+                to = rangeEnd,
+                until = event.until,
+                basis = event.recurrenceBasis,
+                hijriAdjustment = HijriAdjustmentSetting.get(context)
+            )
+                .map { occurrence -> event.copy(start = occurrence) }
+        }
+    }
+    val eventsByDate = remember(expanded) { expanded.groupBy { it.start.toLocalDate() } }
+    val calendarInfos = calendars
+    val flatEvents = remember(expanded, calendars) {
+        expanded.map {
+            EventRef(
+                id = it.id,
+                title = it.title,
+                start = it.start,
+                durationMinutes = it.durationMinutes,
+                allDay = it.allDay,
+                location = it.location,
+                note = it.note,
+                colorArgb = CalendarFilter.colorOf(it, calendars),
+                calendarId = it.calendarId
+            )
+        }
+    }
+    val selected = viewModel.selectedDate
+    var pendingDelete by remember { mutableStateOf<Pair<Long, LocalDate>?>(null) }
+
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        floatingActionButton = {
+            // The year page has no add button. A floating button over a twelve month grid covers two
+            // or three dates wherever it sits, and "add an event" has no meaning on a page that does
+            // not select a day. Every other view keeps it.
+            if (mode != 3) {
+                FloatingActionButton(
+                    onClick = { showSheet = true },
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.testTag("add-event-fab")
+                ) {
+                    Icon(Icons.Default.Add, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary)
+                }
+            }
+        }
+    ) { padding ->
+        CalendarScreenContent(
+            mode = mode,
+            month = viewModel.visibleMonth,
+            selectedDate = selected,
+            firstDayOfWeek = viewModel.firstDayOfWeek,
+            density = viewModel.monthDensity,
+            eventsByDate = eventsByDate,
+            tasksByDate = remember(tasks) { tasks.filter { it.dueDate != null }.groupBy { it.dueDate!! } },
+            flatEvents = flatEvents,
+            today = LocalDate.now(),
+            arabic = arabic,
+            hijriAdjustment = viewModel.hijriAdjustment,
+            primaryCalendar = viewModel.primaryCalendar,
+            hijriMonthAnchor = viewModel.visibleHijriMonth,
+            onModeChange = { mode = it },
+            onOpenCalendars = { showCalendars = true },
+            onOpenSearch = { showSearch = true },
+            onOpenSettings = { showSettings = true },
+            onOpenTasks = { showTasks = true },
+            calendars = calendarInfos,
+            onPrevious = viewModel::previousMonth,
+            onNext = viewModel::nextMonth,
+            onToday = viewModel::goToToday,
+            onSelect = { viewModel.select(it) },
+            onEventClick = { id, date -> pendingDelete = id to date },
+            onEventTimeChanged = { id, start, duration -> viewModel.changeEventTime(id, start, duration) },
+            onSelectDay = { viewModel.select(it); mode = 2 },
+            onPreviousWeek = { viewModel.shiftWeek(-1) },
+            onNextWeek = { viewModel.shiftWeek(1) },
+            onPreviousDay = { viewModel.shiftDay(-1) },
+            onNextDay = { viewModel.shiftDay(1) },
+            hijriYearAnchor = viewModel.visibleHijriYear,
+            onPreviousYear = { viewModel.shiftYear(-1) },
+            onNextYear = { viewModel.shiftYear(1) },
+            onSelectMonth = { viewModel.select(it.atDay(1)); mode = 0 },
+            onAdd = { showSheet = true },
+            modifier = Modifier.padding(padding)
+        )
+    }
+
+    pendingDelete?.let { (id, date) ->
+        val event = events.firstOrNull { it.id == id }
+        DeleteEventDialog(
+            title = event?.title ?: "",
+            repeating = event?.recurrence != null &&
+                event.recurrence != com.shoughi.calendar.domain.Recurrence.NONE,
+            onThisOnly = { viewModel.skipOccurrence(id, date); pendingDelete = null },
+            onThisAndFollowing = { viewModel.splitSeries(id, date); pendingDelete = null },
+            onAll = { viewModel.deleteSeries(id); pendingDelete = null },
+            onCancel = { pendingDelete = null }
+        )
+    }
+
+    // Back leaves the screen you are on before it leaves the app.
+    androidx.activity.compose.BackHandler(enabled = showTasks || showSearch || showSettings) {
+        when {
+            showTasks -> showTasks = false
+            showSearch -> showSearch = false
+            showSettings -> showSettings = false
+        }
+    }
+
+    if (showTasks) {
+        TasksScreen(
+            tasks = tasks,
+            arabic = arabic,
+            onAdd = { title -> viewModel.addTask(title) },
+            onToggle = { id, done -> viewModel.toggleTask(id, done) },
+            onDelete = { id -> viewModel.deleteTask(id) },
+            onBack = { showTasks = false },
+            modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
+        )
+        return
+    }
+
+    if (showSearch) {
+        SearchScreen(
+            events = flatEvents,
+            calendars = calendars,
+            arabic = arabic,
+            hijriAdjustment = viewModel.hijriAdjustment,
+            onBack = { showSearch = false },
+            onOpenResult = { result ->
+                viewModel.select(result.start.toLocalDate())
+                mode = 2
+                showSearch = false
+            },
+            modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
+        )
+        return
+    }
+
+    // The two .ics rows open the system's own file screen: the file goes where he keeps files, and
+    // an imported one can come from anywhere he has one - a message, Drive, a download.
+    //
+    // A launcher needs an activity behind it to hand the answer back to. This screen can also be
+    // composed without one - in a preview, or hosted in a plain ComposeView - and there the
+    // launcher throws the moment the screen is drawn, which took the instrumented suite down. So it
+    // is only made when there is something to answer it, and the two rows simply do nothing without.
+    val registryOwner = androidx.activity.compose.LocalActivityResultRegistryOwner.current
+    val icsExport = if (registryOwner != null) {
+        androidx.activity.compose.rememberLauncherForActivityResult(
+            androidx.activity.result.contract.ActivityResultContracts.CreateDocument("text/calendar")
+        ) { uri -> if (uri != null) viewModel.exportIcs(context, uri) }
+    } else null
+    val icsImport = if (registryOwner != null) {
+        androidx.activity.compose.rememberLauncherForActivityResult(
+            androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
+        ) { uri -> if (uri != null) viewModel.importIcs(context, uri) }
+    } else null
+
+    if (showSettings) {
+        ModalBottomSheet(
+            onDismissRequest = { showSettings = false },
+            // Full height: the sheet carries the theme, the week start, the month display and the
+            // backup, and at half height its last rows were laid out past the window with nothing to
+            // scroll them into view - a setting you could see the top of and never reach.
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = MaterialTheme.colorScheme.surface
+        ) {
+            SettingsSheet(
+                mode = ThemeSettings.mode,
+                onPick = { picked -> ThemeSettings.set(context, picked) },
+                weekStart = viewModel.firstDayOfWeek,
+                onWeekStart = { viewModel.changeWeekStart(it) },
+                // Without these two the sheet drew the density rows and every tap on one went
+                // nowhere: the picker was rendered but never connected to the view model.
+                monthDensity = viewModel.monthDensity,
+                onMonthDensity = viewModel::changeMonthDensity,
+                hijriAdjustment = viewModel.hijriAdjustment,
+                onHijriAdjustment = viewModel::changeHijriAdjustment,
+                primaryCalendar = viewModel.primaryCalendar,
+                onPrimaryCalendar = viewModel::changePrimaryCalendar,
+                language = com.shoughi.calendar.LanguageSetting.current,
+                onLanguage = { com.shoughi.calendar.LanguageSetting.set(context, it) },
+                digits = com.shoughi.calendar.DigitsSetting.current,
+                onDigits = { com.shoughi.calendar.DigitsSetting.set(context, it) },
+                font = com.shoughi.calendar.FontSetting.current,
+                onFont = { com.shoughi.calendar.FontSetting.set(context, it) },
+                backupStatus = viewModel.backupStatus,
+                syncStatus = viewModel.syncStatus,
+                onSyncNow = { viewModel.syncNow(context) },
+                onBackup = { viewModel.writeBackup(context) },
+                onRestore = { viewModel.restoreBackup(context) },
+                onExportIcs = { icsExport?.launch("SH-Calendar.ics") },
+                onImportIcs = {
+                    icsImport?.launch(arrayOf("text/calendar", "text/x-vcalendar", "text/plain", "*/*"))
+                },
+                version = com.shoughi.calendar.BuildConfig.VERSION_NAME
+            )
+        }
+    }
+
+    if (showCalendars) {
+        ModalBottomSheet(
+            onDismissRequest = { showCalendars = false },
+            sheetState = rememberModalBottomSheetState(),
+            containerColor = MaterialTheme.colorScheme.surface
+        ) {
+            CalendarSwitcher(
+                calendars = calendars,
+                arabic = arabic,
+                onToggle = viewModel::toggleCalendar,
+                onCycleColor = viewModel::cycleCalendarColor,
+                onCycleReminder = viewModel::cycleCalendarReminder,
+                onAdd = viewModel::addCalendar
+            )
+        }
+    }
+
+    if (showSheet) {
+        ModalBottomSheet(
+            onDismissRequest = { showSheet = false },
+            sheetState = sheetState,
+            containerColor = MaterialTheme.colorScheme.surface
+        ) {
+            QuickAddSheet(
+                arabic = arabic,
+                primaryCalendar = viewModel.primaryCalendar,
+                hijriAdjustment = viewModel.hijriAdjustment,
+                firstDayOfWeek = viewModel.firstDayOfWeek,
+                onSave = { text, recurrence, reminders, location, note, basis, pickedDate, colorArgb ->
+                    val ok = viewModel.addQuickEvent(
+                        text, recurrence, reminders, location = location, note = note,
+                        recurrenceBasis = basis, pickedDate = pickedDate, colorArgb = colorArgb
+                    )
+                    if (ok) {
+                        scope.launch { sheetState.hide() }.invokeOnCompletion { showSheet = false }
+                    }
+                    ok
+                },
+                onCancel = { showSheet = false }
+            )
+        }
+    }
+}
+
+@Composable
+fun CalendarScreenContent(
+    mode: Int,
+    month: java.time.YearMonth,
+    selectedDate: LocalDate,
+    firstDayOfWeek: DayOfWeek,
+    /** How much of each day the month grid shows: one indicator, one per event, or the titles. */
+    density: MonthDensity = MonthDensity.COMPACT,
+    eventsByDate: Map<LocalDate, List<CalendarEvent>>,
+    tasksByDate: Map<LocalDate, List<com.shoughi.calendar.domain.Task>> = emptyMap(),
+    flatEvents: List<EventRef>,
+    today: LocalDate,
+    arabic: Boolean = true,
+    hijriAdjustment: Int = 0,
+    primaryCalendar: PrimaryCalendar = PrimaryCalendar.GREGORIAN,
+    hijriMonthAnchor: HijriDate? = null,
+    calendars: List<CalendarInfo> = emptyList(),
+    onOpenCalendars: () -> Unit = {},
+    onOpenSearch: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
+    onOpenTasks: () -> Unit = {},
+    onModeChange: (Int) -> Unit = {},
+    onPrevious: () -> Unit = {},
+    onNext: () -> Unit = {},
+    onToday: () -> Unit = {},
+    onSelect: (LocalDate) -> Unit = {},
+    onSelectDay: (LocalDate) -> Unit = {},
+    onAdd: () -> Unit = {},
+    onEventClick: (Long, LocalDate) -> Unit = { _, _ -> },
+    onEventTimeChanged: (Long, java.time.LocalDateTime, Int) -> Unit = { _, _, _ -> },
+    onPreviousWeek: () -> Unit = {},
+    onNextWeek: () -> Unit = {},
+    onPreviousDay: () -> Unit = {},
+    onNextDay: () -> Unit = {},
+    hijriYearAnchor: Int? = null,
+    onPreviousYear: () -> Unit = {},
+    onNextYear: () -> Unit = {},
+    onSelectMonth: (java.time.YearMonth) -> Unit = {},
+    modifier: Modifier = Modifier
+) {
+    val weekStart = selectedDate.minusDays(
+        ((selectedDate.dayOfWeek.value - DayOfWeek.SATURDAY.value + 7) % 7).toLong()
+    )
+    val periodKey = when (mode) {
+        0 -> "month-$month"
+        1 -> "week-$weekStart"
+        2 -> "day-$selectedDate"
+        3 -> "year-${month.year}"
+        else -> "agenda-$selectedDate"
+    }
+    val noSwipe: () -> Unit = {}
+    Column(modifier = modifier.fillMaxSize()) {
+        ViewModeTabs(
+            mode = mode,
+            onSelect = onModeChange,
+            onOpenCalendars = onOpenCalendars,
+            onOpenSearch = onOpenSearch,
+            onOpenSettings = onOpenSettings,
+            onOpenTasks = onOpenTasks
+        )
+        SwipeablePeriod(
+            periodKey = periodKey,
+            onForward = when (mode) {
+                0 -> onNext
+                1 -> onNextWeek
+                2 -> onNextDay
+                3 -> onNextYear
+                else -> noSwipe
+            },
+            onBackward = when (mode) {
+                0 -> onPrevious
+                1 -> onPreviousWeek
+                2 -> onPreviousDay
+                3 -> onPreviousYear
+                else -> noSwipe
+            },
+            modifier = Modifier.weight(1f)
+        ) {
+        when (mode) {
+            0 -> MonthScreenContent(
+                month = month,
+                selectedDate = selectedDate,
+                firstDayOfWeek = firstDayOfWeek,
+                // The grid was never told which density to draw: it fell back to the default, so the
+                // setting looked dead however the picker was tapped.
+                density = density,
+                eventsByDate = eventsByDate,
+                tasksByDate = tasksByDate,
+                arabic = arabic,
+                hijriAdjustment = hijriAdjustment,
+                primaryCalendar = primaryCalendar,
+                hijriMonthAnchor = hijriMonthAnchor,
+                calendars = calendars,
+                today = today,
+                onPrevious = onPrevious,
+                onNext = onNext,
+                onToday = onToday,
+                onSelect = onSelect,
+                onAdd = onAdd,
+                onEventClick = onEventClick
+            )
+            1 -> {
+                WeekScreenContent(
+                    weekStart = weekStart,
+                    today = today,
+                    selectedDate = selectedDate,
+                    events = flatEvents,
+                    arabic = arabic,
+                    hijriAdjustment = hijriAdjustment,
+                    onSelectDay = onSelectDay,
+                    onEventClick = onEventClick,
+                    onPreviousWeek = onPreviousWeek,
+                    onNextWeek = onNextWeek,
+                    modifier = Modifier.padding(horizontal = 8.dp)
+                )
+            }
+            2 -> DayScreenContent(
+                date = selectedDate,
+                events = flatEvents,
+                arabic = arabic,
+                hijriAdjustment = hijriAdjustment,
+                onEventClick = onEventClick,
+                onPreviousDay = onPreviousDay,
+                onNextDay = onNextDay,
+                modifier = Modifier.padding(horizontal = 12.dp)
+            )
+            3 -> YearScreenContent(
+                year = month.year,
+                firstDayOfWeek = firstDayOfWeek,
+                eventsByDate = eventsByDate,
+                today = today,
+                arabic = arabic,
+                hijriAdjustment = hijriAdjustment,
+                primaryCalendar = primaryCalendar,
+                hijriYearAnchor = hijriYearAnchor,
+                onPreviousYear = onPreviousYear,
+                onNextYear = onNextYear,
+                onSelectMonth = onSelectMonth
+            )
+            else -> AgendaScreenContent(
+                anchor = today,
+                events = flatEvents,
+                arabic = arabic,
+                hijriAdjustment = hijriAdjustment,
+                onEventClick = onEventClick
+            )
+        }
+        }
+    }
+}
+
+@Composable
+internal fun ViewModeTabs(
+    mode: Int,
+    onSelect: (Int) -> Unit,
+    onOpenCalendars: () -> Unit = {},
+    onOpenSearch: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
+    onOpenTasks: () -> Unit = {}
+) {
+    // Finest granularity first, then widening: اليوم، الأسبوع، الشهر، السنة، الأجندة. The mode
+    // constants stay as they are; only the order on screen changes, and the tag carries the mode so
+    // the tests keep pointing at the same views.
+    val order = listOf(2, 1, 0, 3, 4)
+    // The five views and the four actions are words like any other: they come from the table, so the
+    // navigation bar is written in the app's language and not only in Arabic.
+    val labels = mapOf(
+        0 to stringResource(R.string.view_month),
+        1 to stringResource(R.string.view_week),
+        2 to stringResource(R.string.view_day),
+        3 to stringResource(R.string.view_year),
+        4 to stringResource(R.string.view_agenda)
+    )
+    Column(modifier = Modifier.fillMaxWidth()) {
+        // The actions get their own row. With three icons and five pills in one row on a 320dp
+        // phone, the last view was pushed out of reach and nothing on screen said so.
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp),
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+        ) {
+            TabAction(
+                icon = Icons.Filled.Layers,
+                label = stringResource(R.string.calendars),
+                tag = "open-calendars",
+                onClick = onOpenCalendars
+            )
+            TabAction(
+                icon = Icons.Filled.Search,
+                label = stringResource(R.string.tab_search),
+                tag = "open-search",
+                onClick = onOpenSearch
+            )
+            TabAction(
+                icon = Icons.Filled.Checklist,
+                label = stringResource(R.string.tab_tasks),
+                tag = "open-tasks",
+                onClick = onOpenTasks
+            )
+            TabAction(
+                icon = Icons.Filled.Settings,
+                label = stringResource(R.string.tab_settings),
+                tag = "open-settings",
+                onClick = onOpenSettings
+            )
+        }
+        // The five pills share the width instead of keeping their natural one: a scrolling row cut
+        // "Agenda" and "الأجندة" off at the right edge on a 320dp phone, and a label you cannot see
+        // is a view he cannot reach. Sharing the width, every label is on screen at any width, and
+        // the text is centred in its own pill rather than clipped by the next one.
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            order.forEach { viewMode ->
+                val selected = viewMode == mode
+                Surface(
+                    modifier = Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).testTag("view-tab-$viewMode"),
+                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+                    onClick = { onSelect(viewMode) }
+                ) {
+                    Text(
+                        text = labels.getValue(viewMode),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 8.dp),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                        color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TabAction(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    tag: String,
+    onClick: () -> Unit
+) {
+    androidx.compose.material3.IconButton(onClick = onClick, modifier = Modifier.testTag(tag)) {
+        Icon(icon, contentDescription = label, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}

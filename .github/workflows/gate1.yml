@@ -1,0 +1,161 @@
+# Gate 1, on an emulator instead of a cable.
+#
+# The legacy app (2.16.39, taken from its own release) is installed first, this build is installed
+# beside it, both are launched, and the instrumented suite runs on the same device. Two API levels,
+# because the app supports Android 7 (API 24) up to the current one.
+name: Gate 1
+
+# Asked for, not triggered by every push: each run holds two emulators for about ten minutes, and
+# the account's minutes are finite. A run that was not asked for is a run that cannot be afforded.
+on:
+  workflow_dispatch:
+
+jobs:
+  gate1:
+    name: API ${{ matrix.api }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - api: 24
+            arch: x86
+            target: default
+          - api: 34
+            arch: x86_64
+            target: default
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      # The emulator needs KVM, and the runner does not hand it over by default.
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      # His old app is not in this repository: it is his binary, and this repository is public. It is
+      # fetched from its own release, pinned to the version and to the exact bytes, and a download that
+      # fails or comes back different fails the job instead of quietly proving less.
+      - name: The legacy app, from its own release
+        run: |
+          set -e
+          url="https://github.com/alymuhammad1995/SH-Calendar/releases/download/2.16.39/SH-Calendar-2.16.39.apk"
+          sha="8ad8d9ea03bb4b7dc446dc8cabc7bf1dbac7ab30b2f73d960134d3af734c663c"
+          mkdir -p ci/legacy
+          curl -fL --retry 3 --retry-delay 2 -o ci/legacy/SH-Calendar-2.16.39.apk "$url"
+          echo "$sha  ci/legacy/SH-Calendar-2.16.39.apk" | sha256sum -c -
+          ls -la ci/legacy
+
+      - name: Build the install and the test APKs
+        run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon
+
+      - name: Gate 1 on API ${{ matrix.api }}
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: ${{ matrix.target }}
+          arch: ${{ matrix.arch }}
+          profile: pixel_5
+          disable-animations: true
+          # A cold API 24 image can take longer than the default boot wait to come up.
+          emulator-boot-timeout: 900
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: |
+            set +e
+            echo "0. the phone is awake, unlocked, and its keyboard comes up"
+            # A headless emulator can sit with the screen off and the keyguard up, and then the
+            # window never takes focus: taps aimed at the app go nowhere. It also starts with a
+            # hardware keyboard, which keeps the soft keyboard down, and one test proves the save
+            # row sits above that keyboard.
+            adb shell input keyevent KEYCODE_WAKEUP || true
+            adb shell wm dismiss-keyguard || true
+            adb shell input keyevent 82 || true
+            adb shell svc power stayon true || true
+            adb shell settings put system screen_off_timeout 2147483647 || true
+            adb shell settings put secure show_ime_with_hard_keyboard 1 || true
+            # A headless image can come up with no keyboard selected at all.
+            adb shell ime list -s || true
+            adb shell ime enable com.android.inputmethod.latin/.LatinIME || true
+            adb shell ime set com.android.inputmethod.latin/.LatinIME || true
+            adb shell ime list -s || true
+
+            echo "1. the legacy app goes on first"
+            adb install -r ci/legacy/SH-Calendar-2.16.39.apk
+            adb shell pm list packages | grep -q com.aly.hijricalendar
+
+            echo "2. this build installs beside it"
+            adb install -r app/build/outputs/apk/debug/app-debug.apk
+            adb shell pm list packages | grep -q com.shoughi.calendar
+
+            echo "3. both are on the phone at once"
+            adb shell pm list packages | grep -q com.aly.hijricalendar
+            adb shell pm list packages | grep -q com.shoughi.calendar
+
+            echo "4. the legacy app still launches"
+            adb shell monkey -p com.aly.hijricalendar -c android.intent.category.LAUNCHER 1
+
+            echo "5. this build launches"
+            adb shell monkey -p com.shoughi.calendar -c android.intent.category.LAUNCHER 1
+
+            echo "6. the instrumented suite, on the phone"
+            mkdir -p app/build/gate1
+            # The runner stops the script when a command fails, so the failure is caught here rather
+            # than allowed to end the step before the evidence is taken.
+            ./gradlew :app:connectedDebugAndroidTest --no-daemon || STATUS=$?
+            # When something fails, what the phone was showing and what it logged is the evidence.
+            adb exec-out screencap -p > app/build/gate1/screen.png 2>/dev/null || true
+            adb logcat -d > app/build/gate1/logcat.txt 2>/dev/null || true
+            ls -la app/build/gate1 || true
+            exit ${STATUS:-0}
+
+      # The emulator action can hand back a green step while tests failed inside it, so the run is
+      # judged by what the tests themselves recorded, not by the step's exit code.
+      - name: The gate is green only if every test passed
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import glob, sys, xml.etree.ElementTree as ET
+          files = [f for f in glob.glob('app/build/outputs/androidTest-results/**/*.xml', recursive=True)
+                   if 'logcat' not in f]
+          if not files:
+              print('::error::the suite produced no results, so nothing was proven')
+              sys.exit(1)
+          tests = failures = errors = skipped = 0
+          for f in files:
+              root = ET.parse(f).getroot()
+              suites = [root] if root.tag == 'testsuite' else root.findall('testsuite')
+              for s in suites:
+                  tests += int(s.get('tests', 0) or 0)
+                  failures += int(s.get('failures', 0) or 0)
+                  errors += int(s.get('errors', 0) or 0)
+                  skipped += int(s.get('skipped', 0) or 0)
+          print(f'tests={tests} failures={failures} errors={errors} skipped={skipped}')
+          if failures or errors:
+              print('::error::the gate is red: a test failed')
+              sys.exit(1)
+          if tests < 33:
+              print(f'::error::only {tests} tests ran, and the suite has 33')
+              sys.exit(1)
+          print('the gate is green on this API level')
+          PY
+
+      - name: Keep the test report, the screen and the log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gate1-api${{ matrix.api }}-report
+          path: |
+            app/build/reports/androidTests/connected/**
+            app/build/outputs/androidTest-results/**
+            app/build/gate1/**
+          if-no-files-found: ignore

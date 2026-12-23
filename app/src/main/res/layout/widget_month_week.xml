@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One week of the month widget: seven cells. The dot sits beside the number rather than under it,
+     because a 4x2 widget has about thirteen dp per row and a second line does not fit. The row is a
+     RemoteViews of its own, so every row can reuse these ids. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_weight="1"
+    android:orientation="horizontal"
+    android:baselineAligned="false">
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_weight="1"
+        android:layout_height="match_parent"
+        android:orientation="horizontal"
+        android:gravity="center_vertical|center_horizontal">
+
+        <ImageView
+            android:id="@+id/dot_1"
+            android:layout_width="2.5dp"
+            android:layout_height="2.5dp"
+            android:layout_marginEnd="1.5dp"
+            android:src="@drawable/widget_dot" />
+
+        <TextView
+            android:id="@+id/cell_1"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textSize="9sp"
+            android:maxLines="1"
+            android:textColor="@color/widget_text" />
+    </LinearLayout>
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_weight="1"
+        android:layout_height="match_parent"
+        android:orientation="horizontal"
+        android:gravity="center_vertical|center_horizontal">
+
+        <ImageView
+            android:id="@+id/dot_2"
+            android:layout_width="2.5dp"
+            android:layout_height="2.5dp"
+            android:layout_marginEnd="1.5dp"
+            android:src="@drawable/widget_dot" />
+
+        <TextView
+            android:id="@+id/cell_2"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textSize="9sp"
+            android:maxLines="1"
+            android:textColor="@color/widget_text" />
+    </LinearLayout>
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_weight="1"
+        android:layout_height="match_parent"
+        android:orientation="horizontal"
+        android:gravity="center_vertical|center_horizontal">
+
+        <ImageView
+            android:id="@+id/dot_3"
+            android:layout_width="2.5dp"
+            android:layout_height="2.5dp"
+            android:layout_marginEnd="1.5dp"
+            android:src="@drawable/widget_dot" />
+
+        <TextView
+            android:id="@+id/cell_3"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textSize="9sp"
+            android:maxLines="1"
+            android:textColor="@color/widget_text" />
+    </LinearLayout>
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_weight="1"
+        android:layout_height="match_parent"
+        android:orientation="horizontal"
+        android:gravity="center_vertical|center_horizontal">
+
+        <ImageView
+            android:id="@+id/dot_4"
+            android:layout_width="2.5dp"
+            android:layout_height="2.5dp"
+            android:layout_marginEnd="1.5dp"
+            android:src="@drawable/widget_dot" />
+
+        <TextView
+            android:id="@+id/cell_4"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textSize="9sp"
+            android:maxLines="1"
+            android:textColor="@color/widget_text" />
+    </LinearLayout>
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_weight="1"
+        android:layout_height="match_parent"
+        android:orientation="horizontal"
+        android:gravity="center_vertical|center_horizontal">
+
+        <ImageView
+            android:id="@+id/dot_5"
+            android:layout_width="2.5dp"
+            android:layout_height="2.5dp"
+            android:layout_marginEnd="1.5dp"
+            android:src="@drawable/widget_dot" />
+
+        <TextView
+            android:id="@+id/cell_5"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textSize="9sp"
+            android:maxLines="1"
+            android:textColor="@color/widget_text" />
+    </LinearLayout>
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_weight="1"
+        android:layout_height="match_parent"
+        android:orientation="horizontal"
+        android:gravity="center_vertical|center_horizontal">
+
+        <ImageView
+            android:id="@+id/dot_6"
+            android:layout_width="2.5dp"
+            android:layout_height="2.5dp"
+            android:layout_marginEnd="1.5dp"
+            android:src="@drawable/widget_dot" />
+
+        <TextView
+            android:id="@+id/cell_6"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textSize="9sp"
+            android:maxLines="1"
+            android:textColor="@color/widget_text" />
+    </LinearLayout>
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_weight="1"
+        android:layout_height="match_parent"
+        android:orientation="horizontal"
+        android:gravity="center_vertical|center_horizontal">
+
+        <ImageView
+            android:id="@+id/dot_7"
+            android:layout_width="2.5dp"
+            android:layout_height="2.5dp"
+            android:layout_marginEnd="1.5dp"
+            android:src="@drawable/widget_dot" />
+
+        <TextView
+            android:id="@+id/cell_7"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textSize="9sp"
+            android:maxLines="1"
+            android:textColor="@color/widget_text" />
+    </LinearLayout>
+</LinearLayout>

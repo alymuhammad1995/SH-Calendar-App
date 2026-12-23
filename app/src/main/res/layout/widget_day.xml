@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_day_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@drawable/widget_background"
+    android:gravity="center"
+    android:padding="1dp">
+
+    <!-- Two numbers, centred as a pair: the primary calendar's day large, the other under it. -->
+    <TextView
+        android:id="@+id/widget_day_primary"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:maxLines="1"
+        android:includeFontPadding="false"
+        android:textSize="18sp"
+        android:textStyle="bold"
+        android:textColor="@color/widget_text" />
+
+    <TextView
+        android:id="@+id/widget_day_secondary"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:maxLines="1"
+        android:includeFontPadding="false"
+        android:textSize="11sp"
+        android:textColor="@color/widget_muted" />
+</LinearLayout>

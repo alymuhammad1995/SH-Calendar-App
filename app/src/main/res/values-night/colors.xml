@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_background">#15181B</color>
+    <color name="widget_text">#ECECEC</color>
+    <color name="widget_weekday">#C7CDD4</color>
+    <color name="widget_muted">#A0A6AD</color>
+    <color name="widget_dot">#5EEAD4</color>
+    <color name="widget_on_today">#FFFFFF</color>
+    <color name="widget_today">#0F766E</color>
+</resources>

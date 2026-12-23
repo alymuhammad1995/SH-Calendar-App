@@ -1,0 +1,173 @@
+name: Emulator tests
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+    inputs:
+      legs:
+        description: "Which legs to run: all, phone, api34, api24"
+        default: "all"
+        required: false
+
+concurrency:
+  group: emulator-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  instrumented:
+    name: API ${{ matrix.api-level }}
+    if: github.event_name == 'push' || inputs.legs == 'all' || inputs.legs == 'api24' || inputs.legs == 'api34'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        api-level: [ 24, 34 ]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      # The API 24 image wants a 7.4 GB userdata partition and the runner has about 6.9 GB free,
+      # so the emulator dies before it boots. The NDK and the sources are not used here.
+      - name: Free disk space for the emulator's userdata partition
+        run: |
+          df -h /home/runner | tail -1
+          sudo rm -rf "$ANDROID_HOME/ndk" "$ANDROID_HOME/sources" "$ANDROID_HOME/docs" || true
+          df -h /home/runner | tail -1
+      - name: Prebuild app and test APKs before the emulator starts
+        run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest
+      - name: Boot emulator and run instrumented tests
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          API_LEVEL: ${{ matrix.api-level }}
+        with:
+          api-level: ${{ matrix.api-level }}
+          target: default
+          arch: x86_64
+          disable-animations: true
+          emulator-boot-timeout: 180
+          # API 24 asks for a 7.4 GB userdata partition and the runner has about 6.9 GB free, which
+          # killed the emulator before boot. -partition-size caps it at 2 GB.
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -partition-size 2048
+          script: bash .github/scripts/run-tests.sh
+      - name: Retry the emulator step once
+        if: failure()
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          API_LEVEL: ${{ matrix.api-level }}
+        with:
+          api-level: ${{ matrix.api-level }}
+          target: default
+          arch: x86_64
+          disable-animations: true
+          emulator-boot-timeout: 180
+          # API 24 asks for a 7.4 GB userdata partition and the runner has about 6.9 GB free, which
+          # killed the emulator before boot. -partition-size caps it at 2 GB.
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -partition-size 2048
+          script: bash .github/scripts/run-tests.sh
+      - name: Upload instrumented reports and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: instrumented-api${{ matrix.api-level }}
+          path: |
+            app/build/reports/androidTests/**
+            app/build/outputs/androidTest-results/**
+            shard-screenshots/**
+            shard-screenshots-night/**
+          if-no-files-found: warn
+
+  instrumented-phone:
+    name: Phone screen - month display
+    if: github.event_name == 'push' || inputs.legs == 'all' || inputs.legs == 'phone'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Free disk space for the emulator's userdata partition
+        run: |
+          sudo rm -rf "$ANDROID_HOME/ndk" "$ANDROID_HOME/sources" "$ANDROID_HOME/docs" || true
+      - name: Prebuild app and test APKs before the emulator starts
+        run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest
+      # A normal phone rather than the 320dp the other jobs force, because the question here is
+      # whether a tap on a settings row works at a size people actually carry. It runs twice: with
+      # the type at its normal size, and at 1.5x, where the sheet has to scroll to reach the row.
+      - name: Boot a phone-sized emulator and tap the settings row for real
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          SCREEN_SIZE: phone
+        with:
+          api-level: 34
+          target: default
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-boot-timeout: 180
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -partition-size 2048
+          script: bash .github/scripts/run-density-tests.sh
+      - name: Upload reports and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: instrumented-phone
+          path: |
+            app/build/reports/androidTests/**
+            app/build/outputs/androidTest-results/**
+            shard-screenshots/**
+          if-no-files-found: warn
+
+  gate-one:
+    name: Gate one - beside the legacy app
+    if: github.event_name == 'push' || inputs.legs == 'all' || inputs.legs == 'gate'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Build the new app
+        run: ./gradlew :app:assembleDebug
+      - name: Install both apps and prove the legacy one is untouched
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: default
+          arch: x86_64
+          disable-animations: true
+          emulator-boot-timeout: 180
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -partition-size 2048
+          script: bash .github/scripts/gate-one.sh
+      - name: Keep the evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gate-one
+          path: gate-one/
+          if-no-files-found: warn

@@ -1,0 +1,541 @@
+package com.shoughi.calendar.ui
+
+import android.app.Application
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.shoughi.calendar.alarm.ReminderScheduler
+import com.shoughi.calendar.data.CalendarDatabase
+import com.shoughi.calendar.data.CalendarEntity
+import com.shoughi.calendar.data.CalendarEvent
+import com.shoughi.calendar.data.replaceAll
+import com.shoughi.calendar.data.EventRepository
+import com.shoughi.calendar.domain.QuickAddParser
+import com.shoughi.calendar.domain.Recurrence
+import com.shoughi.calendar.domain.RecurrenceBasis
+import com.shoughi.calendar.data.TaskEntity
+import com.shoughi.calendar.domain.CalendarBackup
+import com.shoughi.calendar.domain.CalendarReminders
+import com.shoughi.calendar.domain.CalendarInfo
+import com.shoughi.calendar.domain.CalendarPalette
+import com.shoughi.calendar.domain.Reminders
+import com.shoughi.calendar.domain.Task
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.ZoneId
+import com.shoughi.calendar.domain.HijriConverter
+import com.shoughi.calendar.domain.HijriDate
+
+class MonthViewModel(application: Application) : AndroidViewModel(application) {
+
+    private val database = CalendarDatabase.get(application)
+    private val repository = EventRepository(database.eventDao())
+    private val calendarDao = database.calendarDao()
+    private val taskDao = database.taskDao()
+    private val scheduler = ReminderScheduler(application)
+
+    init {
+        // A fresh install creates the tables empty: the default calendar is seeded by the migration
+        // for an upgrade, and by this for the first launch, so the app never starts with none.
+        viewModelScope.launch { com.shoughi.calendar.data.CalendarSeed.ensure(calendarDao, getApplication()) }
+    }
+
+    var visibleMonth by mutableStateOf(YearMonth.now())
+        private set
+    var selectedDate by mutableStateOf(LocalDate.now())
+        private set
+    var firstDayOfWeek by mutableStateOf(WeekStartSetting.get(application))
+        private set
+    /** How much of each day the month grid shows: one indicator, one per event, or the titles. */
+    var monthDensity by mutableStateOf(MonthDensitySetting.get(application))
+        private set
+    /** Which calendar he reads first: the grid, the header and the arrows follow this. */
+    var primaryCalendar by mutableStateOf(PrimaryCalendarSetting.get(application))
+        private set
+    /** The Hijri month the grid draws when Hijri is primary, so the arrows step Hijri months. */
+    var visibleHijriMonth by mutableStateOf(
+        HijriConverter.fromGregorian(LocalDate.now(), HijriAdjustmentSetting.get(application))
+            .let { HijriDate(it.year, it.month, 1) }
+    )
+        private set
+    /** Umm al-Qura is the default; this shifts the Hijri date by a day or two for local sighting. */
+    var hijriAdjustment by mutableStateOf(HijriAdjustmentSetting.get(application))
+        private set
+
+    val events: StateFlow<List<CalendarEvent>> = repository.observeAll()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** The calendars themselves, so a screen can colour an event and hide a whole calendar. */
+    val calendars: StateFlow<List<CalendarInfo>> = calendarDao.observeAll()
+        .map { rows ->
+            rows.map { CalendarInfo(it.id, it.name, it.colorArgb, it.visible, it.defaultReminderMinutes) }
+        }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** What the settings sheet says about the last backup or restore. */
+    var backupStatus by mutableStateOf<String?>(null)
+
+    /** What the last sync did, or why it did not run. Null before the first attempt. */
+    var syncStatus by mutableStateOf<String?>(null)
+
+    /**
+     * Syncs every calendar linked to Google, and says what happened.
+     *
+     * The pass itself is SyncRunner's: this finds the links, hands it the account's token, and turns
+     * the outcome into the one line the settings page shows.
+     */
+    fun syncNow(context: android.content.Context) {
+        val words = com.shoughi.calendar.LocaleSupport.wrap(context)
+        val token = com.shoughi.calendar.google.GoogleAuth.token()
+        if (token == null) {
+            syncStatus = words.getString(com.shoughi.calendar.R.string.google_sync_signed_out)
+            return
+        }
+        syncStatus = words.getString(com.shoughi.calendar.R.string.google_sync_running)
+        viewModelScope.launch {
+            val links = calendarDao.all().mapNotNull { calendar ->
+                calendar.googleCalendarId?.let {
+                    com.shoughi.calendar.google.SyncRunner.Link(calendar.id, it)
+                }
+            }
+            if (links.isEmpty()) {
+                syncStatus = words.getString(com.shoughi.calendar.R.string.google_sync_unlinked)
+                return@launch
+            }
+            syncStatus = runCatching {
+                val runner = com.shoughi.calendar.google.SyncRunner(
+                    service = com.shoughi.calendar.google.HttpGoogleCalendarService(),
+                    store = com.shoughi.calendar.data.RoomSyncStore(database.eventDao()),
+                    marks = com.shoughi.calendar.data.PreferencesSyncMarks(context.applicationContext)
+                )
+                val outcome = runner.run(token, links)
+                words.getString(
+                    com.shoughi.calendar.R.string.google_sync_done,
+                    outcome.report.pushed,
+                    outcome.report.pulled,
+                    outcome.report.deletedHere + outcome.report.deletedThere
+                )
+            }.getOrElse { failure ->
+                words.getString(
+                    com.shoughi.calendar.R.string.google_sync_failed,
+                    failure.message ?: ""
+                )
+            }
+        }
+    }
+
+
+    fun writeBackup(context: android.content.Context) {
+        viewModelScope.launch {
+            val path = runCatching {
+                val calendars = calendarDao.all().map {
+                    CalendarInfo(it.id, it.name, it.colorArgb, it.visible, it.defaultReminderMinutes)
+                }
+                val events = database.eventDao().all().map { repository.domainOf(it) }
+                val file = backupFile(context)
+                file.writeText(
+                    CalendarBackup.encode(
+                        calendars = calendars,
+                        events = events,
+                        hijriAdjustment = hijriAdjustment
+                    )
+                )
+                file.absolutePath
+            }.getOrNull()
+            val words = com.shoughi.calendar.LocaleSupport.wrap(context)
+            backupStatus = if (path != null) words.getString(com.shoughi.calendar.R.string.backup_saved, path)
+            else words.getString(com.shoughi.calendar.R.string.backup_save_failed)
+        }
+    }
+
+    /**
+     * Replaces everything on the phone with the backup file. Replacing cannot duplicate an event and
+     * cannot half-restore: the database does the whole swap in one transaction. A file that is
+     * missing or not readable leaves the phone untouched and says so.
+     */
+    fun restoreBackup(context: android.content.Context) {
+        viewModelScope.launch {
+            val text = runCatching { backupFile(context).readText() }.getOrNull()
+            val backup = text?.let { CalendarBackup.decode(it) }
+            if (backup == null) {
+                backupStatus = com.shoughi.calendar.LocaleSupport.wrap(context)
+                    .getString(com.shoughi.calendar.R.string.backup_missing, backupFile(context).absolutePath)
+                return@launch
+            }
+            database.replaceAll(
+                calendars = backup.calendars.map {
+                    CalendarEntity(
+                        id = it.id,
+                        name = it.name,
+                        colorArgb = it.colorArgb,
+                        visible = it.visible,
+                        defaultReminderMinutes = it.defaultReminderMinutes
+                    )
+                },
+                events = backup.events.map { repository.entityOf(it) }
+            )
+            // The sighting shift travels with the file: a restore that dropped it would move every
+            // Hijri date he has by a day or two.
+            changeHijriAdjustment(backup.hijriAdjustment)
+            // The alarms the phone was holding belong to events that no longer exist.
+            backup.events.forEach { event ->
+                scheduler.cancelAll(event.id)
+                if (event.reminders.isNotEmpty()) armReminders(event)
+            }
+            backupStatus = com.shoughi.calendar.LocaleSupport.wrap(context)
+                .getString(com.shoughi.calendar.R.string.backup_restored, backup.events.size)
+        }
+    }
+
+    /**
+     * Writes every event into the file the system picker chose, as an .ics any calendar can read.
+     * The count comes back to him, so he can see the file carried what he expected.
+     */
+    fun exportIcs(context: android.content.Context, uri: android.net.Uri) {
+        viewModelScope.launch {
+            val words = com.shoughi.calendar.LocaleSupport.wrap(context)
+            val count = runCatching {
+                val events = database.eventDao().all()
+                val text = com.shoughi.calendar.domain.Ics.write(
+                    events.map { com.shoughi.calendar.data.IcsMapping.toIcs(it) }
+                )
+                context.contentResolver.openOutputStream(uri)?.use { out ->
+                    out.write(text.toByteArray(Charsets.UTF_8))
+                } ?: error("the file could not be opened for writing")
+                events.size
+            }.getOrNull()
+            backupStatus = if (count != null) {
+                words.getString(com.shoughi.calendar.R.string.ics_exported, count)
+            } else {
+                words.getString(com.shoughi.calendar.R.string.ics_failed)
+            }
+        }
+    }
+
+    /**
+     * Reads an .ics file into the first calendar. A file the app cannot read changes nothing and
+     * says so; the events it does read arrive with their reminders armed, not silent.
+     */
+    fun importIcs(context: android.content.Context, uri: android.net.Uri) {
+        viewModelScope.launch {
+            val words = com.shoughi.calendar.LocaleSupport.wrap(context)
+            val count = runCatching {
+                val text = context.contentResolver.openInputStream(uri)
+                    ?.bufferedReader()?.use { it.readText() }
+                    ?: error("the file could not be opened for reading")
+                val incoming = com.shoughi.calendar.domain.Ics.read(text)
+                val target = calendarDao.all().firstOrNull()?.id ?: 1L
+                val rows = incoming.map { com.shoughi.calendar.data.IcsMapping.toEntity(it, target) }
+                if (rows.isNotEmpty()) database.eventDao().insertAll(rows)
+                rows.forEach { row ->
+                    val stored = repository.domainOf(row)
+                    if (stored.reminders.isNotEmpty()) armReminders(stored)
+                }
+                rows.size
+            }.getOrNull()
+            backupStatus = if (count != null) {
+                words.getString(com.shoughi.calendar.R.string.ics_imported, count)
+            } else {
+                words.getString(com.shoughi.calendar.R.string.ics_failed)
+            }
+        }
+    }
+
+    /**
+     * One sync of the first calendar with Google's primary calendar, with the token the sign-in
+     * already holds. A sync that cannot start says why instead of doing nothing quietly.
+     */
+    fun syncGoogle(context: android.content.Context) {
+        val words = com.shoughi.calendar.LocaleSupport.wrap(context)
+        val token = com.shoughi.calendar.google.GoogleAuth.token()
+        if (token == null) {
+            syncStatus = words.getString(com.shoughi.calendar.R.string.google_sign_in_first)
+            return
+        }
+        viewModelScope.launch {
+            syncStatus = words.getString(com.shoughi.calendar.R.string.google_syncing)
+            val prefs = context.getSharedPreferences("sh-calendar-google", android.content.Context.MODE_PRIVATE)
+            val lastSync = prefs.getLong("last-sync", 0L)
+            val syncToken = prefs.getString("sync-token", null)
+            val calendarId = calendars.value.firstOrNull()?.id ?: 1L
+            val engine = com.shoughi.calendar.google.SyncEngine(
+                com.shoughi.calendar.google.HttpGoogleCalendarService(),
+                com.shoughi.calendar.data.RoomSyncStore(database.eventDao())
+            )
+            val outcome = runCatching {
+                engine.sync(token, "primary", calendarId, lastSync, syncToken)
+            }.getOrNull()
+            if (outcome == null) {
+                syncStatus = words.getString(com.shoughi.calendar.R.string.google_sync_failed)
+                return@launch
+            }
+            val (report, nextToken) = outcome
+            prefs.edit()
+                .putLong("last-sync", System.currentTimeMillis())
+                .putString("sync-token", nextToken)
+                .apply()
+            syncStatus = words.getString(
+                com.shoughi.calendar.R.string.google_synced, report.pushed, report.pulled
+            )
+        }
+    }
+
+    private fun backupFile(context: android.content.Context) =
+        java.io.File(context.getExternalFilesDir(null) ?: context.filesDir, CalendarBackup.FILE_NAME)
+
+    /** The task list, ordered the way it is read. */
+    val tasks: StateFlow<List<Task>> = taskDao.observeAll()
+        .map { rows ->
+            rows.map { row ->
+                Task(
+                    id = row.id,
+                    title = row.title,
+                    dueDate = row.dueDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
+                    done = row.done
+                )
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    fun addTask(title: String, dueDate: LocalDate? = LocalDate.now()) {
+        if (title.isBlank()) return
+        viewModelScope.launch { taskDao.insert(TaskEntity(title = title.trim(), dueDate = dueDate?.toString())) }
+    }
+
+    fun toggleTask(id: Long, done: Boolean) {
+        viewModelScope.launch { taskDao.setDone(id, done) }
+    }
+
+    fun deleteTask(id: Long) {
+        viewModelScope.launch { taskDao.delete(id) }
+    }
+
+    /** Walks a calendar's default reminder through the offsets people actually use. */
+    fun cycleCalendarReminder(id: Long) {
+        val current = calendars.value.firstOrNull { it.id == id }?.defaultReminderMinutes
+        val next = CalendarReminders.next(current)
+        viewModelScope.launch { calendarDao.setDefaultReminder(id, next) }
+    }
+
+    /** The default reminder for a calendar: minutes before, or null for none. */
+    fun setCalendarDefaultReminder(id: Long, minutes: Int?) {
+        viewModelScope.launch { calendarDao.setDefaultReminder(id, minutes) }
+    }
+
+    fun toggleCalendar(id: Long) {
+        viewModelScope.launch {
+            val calendar = calendarDao.all().firstOrNull { it.id == id } ?: return@launch
+            calendarDao.setVisible(id, !calendar.visible)
+        }
+    }
+
+    /** A new calendar takes the next name and the next colour in the palette, and starts showing. */
+    fun addCalendar() {
+        viewModelScope.launch {
+            val existing = calendarDao.all()
+            calendarDao.insert(
+                CalendarEntity(
+                    name = com.shoughi.calendar.data.CalendarNaming.defaultName(getApplication(), existing.size),
+                    colorArgb = CalendarPalette.colorFor(existing.size)
+                )
+            )
+        }
+    }
+
+    /** Tapping a calendar's dot walks it through the palette; a picker can come with the settings. */
+    fun cycleCalendarColor(id: Long) {
+        viewModelScope.launch {
+            val calendar = calendarDao.all().firstOrNull { it.id == id } ?: return@launch
+            val index = CalendarPalette.colors.indexOf(calendar.colorArgb)
+            val next = CalendarPalette.colors[(index + 1).mod(CalendarPalette.colors.size)]
+            calendarDao.setColor(id, next)
+        }
+    }
+
+    fun previousMonth() = stepMonth(-1)
+
+    fun shiftWeek(weeks: Long) {
+        selectedDate = selectedDate.plusWeeks(weeks)
+        visibleMonth = YearMonth.from(selectedDate)
+    }
+
+    fun nextMonth() = stepMonth(1)
+
+    /**
+     * One month back or forward in whichever calendar is primary. A Hijri month is 29 or 30 days and
+     * does not line up with a Gregorian one, so the arrows step Hijri months when Hijri is primary
+     * and the Gregorian month underneath follows to the day that month starts on.
+     */
+    private fun stepMonth(direction: Int) {
+        if (primaryCalendar == PrimaryCalendar.HIJRI) {
+            val anchor = com.shoughi.calendar.domain.HijriMonthStepper.step(visibleHijriMonth, direction)
+            visibleHijriMonth = anchor
+            visibleMonth = YearMonth.from(HijriConverter.toGregorian(anchor, hijriAdjustment))
+        } else {
+            visibleMonth = visibleMonth.plusMonths(direction.toLong())
+            visibleHijriMonth = HijriConverter.fromGregorian(visibleMonth.atDay(1), hijriAdjustment)
+                .let { HijriDate(it.year, it.month, 1) }
+        }
+    }
+
+    /** Swaps which calendar is primary, and remembers it. */
+    fun changePrimaryCalendar(calendar: PrimaryCalendar) {
+        primaryCalendar = calendar
+        PrimaryCalendarSetting.set(getApplication(), calendar)
+        visibleHijriMonth = HijriConverter.fromGregorian(visibleMonth.atDay(1), hijriAdjustment)
+            .let { HijriDate(it.year, it.month, 1) }
+    }
+
+    /** Day-by-day navigation for the day view, arrows and swipe alike. */
+    fun shiftDay(days: Long) {
+        selectedDate = selectedDate.plusDays(days)
+        visibleMonth = YearMonth.from(selectedDate)
+    }
+
+    /** The year the page draws: the Hijri one when Hijri is primary, so the arrows step Hijri years. */
+    var visibleHijriYear by mutableStateOf(
+        HijriConverter.fromGregorian(LocalDate.now(), HijriAdjustmentSetting.get(application)).year
+    )
+        private set
+
+    fun shiftYear(years: Long) {
+        if (primaryCalendar == PrimaryCalendar.HIJRI) {
+            visibleHijriYear += years.toInt()
+            visibleMonth = YearMonth.from(
+                HijriConverter.toGregorian(HijriDate(visibleHijriYear, 1, 1), hijriAdjustment)
+            )
+        } else {
+            visibleMonth = visibleMonth.plusYears(years)
+            visibleHijriYear = HijriConverter.fromGregorian(visibleMonth.atDay(1), hijriAdjustment).year
+        }
+    }
+
+    fun goToToday() {
+        val today = LocalDate.now()
+        visibleMonth = YearMonth.from(today)
+        visibleHijriMonth = HijriConverter.fromGregorian(today, hijriAdjustment)
+            .let { HijriDate(it.year, it.month, 1) }
+        selectedDate = today
+    }
+
+    fun select(date: LocalDate) {
+        selectedDate = date
+        if (YearMonth.from(date) != visibleMonth) visibleMonth = YearMonth.from(date)
+    }
+
+    fun changeWeekStart(day: DayOfWeek) {
+        firstDayOfWeek = day
+        WeekStartSetting.set(getApplication(), day)
+    }
+
+    fun changeMonthDensity(density: MonthDensity) {
+        monthDensity = density
+        MonthDensitySetting.set(getApplication(), density)
+    }
+
+    /** Moves the Hijri date a day or two for local sighting, and remembers the choice. */
+    fun changeHijriAdjustment(days: Int) {
+        val clamped = days.coerceIn(HijriAdjustmentSetting.MIN, HijriAdjustmentSetting.MAX)
+        hijriAdjustment = clamped
+        HijriAdjustmentSetting.set(getApplication(), clamped)
+    }
+
+    /** Parses Arabic quick input, stores the event and arms its reminder. Returns false if nothing was understood. */
+    fun addQuickEvent(
+        text: String,
+        recurrence: Recurrence = Recurrence.NONE,
+        reminders: List<Int> = Reminders.DEFAULT,
+        calendarId: Long = calendars.value.firstOrNull { it.visible }?.id ?: 1,
+        location: String? = null,
+        note: String? = null,
+        recurrenceBasis: RecurrenceBasis = RecurrenceBasis.GREGORIAN,
+        pickedDate: java.time.LocalDate? = null,
+        colorArgb: Long? = null
+    ): Boolean {
+        // A new event reminds the way its calendar says, unless the sheet was told otherwise.
+        val calendarDefault = calendars.value.firstOrNull { it.id == calendarId }?.defaultReminderMinutes
+        val remindersToUse = if (reminders == Reminders.DEFAULT) {
+            listOfNotNull(calendarDefault)
+        } else {
+            reminders
+        }
+        val parsed = QuickAddParser.parse(text, LocalDate.now(), hijriAdjustment = hijriAdjustment)?.let {
+            // A day picked from the grid is the day, whatever the sentence said.
+            val day = pickedDate?.let { picked ->
+                it.copy(start = java.time.LocalDateTime.of(picked, it.start.toLocalTime()))
+            } ?: it
+            day.copy(location = location ?: it.location, note = note ?: it.note)
+        } ?: return false
+        viewModelScope.launch {
+            val id = repository.add(parsed, recurrence, remindersToUse, calendarId, recurrenceBasis, colorArgb)
+            val zone = ZoneId.systemDefault()
+            val startAt = parsed.start.atZone(zone).toInstant().toEpochMilli()
+            // One alarm per reminder, in the sorted order the scheduler indexes by, and only for the
+            // ones still in the future: a reminder set for ten minutes before an event that starts in
+            // five minutes must not fire immediately.
+            remindersToUse.sorted().forEachIndexed { index, minutes ->
+                val trigger = parsed.start.minusMinutes(minutes.toLong())
+                    .atZone(zone).toInstant().toEpochMilli()
+                if (trigger > System.currentTimeMillis()) {
+                    scheduler.schedule(id, index, parsed.title, startAt, trigger)
+                }
+            }
+        }
+        selectedDate = parsed.start.toLocalDate()
+        visibleMonth = YearMonth.from(parsed.start)
+        return true
+    }
+
+    /**
+     * A drag or a resize landed: the event takes its new time and its reminders move with it. An
+     * alarm left pointing at the old time would announce an event that has already started.
+     */
+    fun changeEventTime(id: Long, start: java.time.LocalDateTime, durationMinutes: Int) {
+        viewModelScope.launch {
+            repository.moveTo(id, start, durationMinutes)
+            val event = repository.byId(id) ?: return@launch
+            scheduler.cancelAll(id)
+            armReminders(event)
+        }
+    }
+
+    private fun armReminders(event: CalendarEvent) {
+        val zone = ZoneId.systemDefault()
+        val startAt = event.start.atZone(zone).toInstant().toEpochMilli()
+        event.reminders.sorted().forEachIndexed { index, minutes ->
+            val trigger = event.start.minusMinutes(minutes.toLong()).atZone(zone).toInstant().toEpochMilli()
+            if (trigger > System.currentTimeMillis()) {
+                scheduler.schedule(event.id, index, event.title, startAt, trigger)
+            }
+        }
+    }
+
+    /** Removes one occurrence from a repeating event; the rest of the series stays. */
+    fun skipOccurrence(eventId: Long, date: LocalDate) {
+        viewModelScope.launch { repository.skipOccurrence(eventId, date) }
+    }
+
+    /** "This and all following": splits the series at this occurrence. */
+    fun splitSeries(eventId: Long, date: LocalDate) {
+        viewModelScope.launch { repository.splitSeries(eventId, date) }
+    }
+
+    /** Removes the whole series, every occurrence. */
+    fun deleteSeries(eventId: Long) {
+        viewModelScope.launch {
+            scheduler.cancelAll(eventId)
+            repository.delete(eventId)
+        }
+    }
+
+    fun eventsOn(date: LocalDate): List<CalendarEvent> =
+        events.value.filter { it.start.toLocalDate() == date }.sortedWith(compareBy({ it.start }, { it.id }))
+}

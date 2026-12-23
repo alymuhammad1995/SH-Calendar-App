@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from Inter Bold by hold-share/tests/icons_vector.py; a vector, so no
+     launcher density has to scale it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp" android:height="48dp"
+    android:viewportWidth="48" android:viewportHeight="48">
+    <path android:fillColor="#FF000000" android:pathData="M 17.28 39.84 V 37.01 L 24.09 30.63 Q 25.39 29.35 26.09 28.4 Q 26.8 27.45 26.8 26.29 Q 26.8 25 25.95 24.27 Q 25.11 23.52 23.81 23.52 Q 22.48 23.52 21.67 24.32 Q 20.87 25.12 20.87 26.52 H 17.11 Q 17.11 24.65 17.96 23.27 Q 18.81 21.88 20.33 21.13 Q 21.87 20.37 23.85 20.37 Q 25.88 20.37 27.4 21.11 Q 28.93 21.83 29.77 23.11 Q 30.61 24.39 30.61 26.05 Q 30.61 27.12 30.19 28.16 Q 29.77 29.21 28.69 30.51 Q 27.63 31.8 25.65 33.6 L 22.75 36.47 V 36.61 H 30.87 V 39.84 Z" />
+</vector>

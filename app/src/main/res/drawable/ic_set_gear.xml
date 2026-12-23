@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Drawn by hold-share/tests/redraw_icons.py: one 24dp grid, one colour, round caps and
+     joins, curves as Beziers rather than traced pixels or sampled points. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:strokeColor="#FF2F7D6C" android:strokeWidth="1.6"
+        android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:fillColor="@android:color/transparent"
+        android:pathData="M15.25 4.69 C14.74 4.46 14.21 4.29 13.66 4.17 L13.95 1.99 C12.66 1.74 11.34 1.74 10.05 1.99 L10.47 4.15 C9.79 4.29 9.26 4.46 8.75 4.69 L9.13 4.53 C8.61 4.73 8.11 4.99 7.64 5.29 L6.3 3.54 C5.21 4.28 4.28 5.21 3.54 6.3 L5.37 7.53 C4.99 8.11 4.73 8.61 4.53 9.13 L4.69 8.75 C4.46 9.26 4.29 9.79 4.17 10.34 L1.99 10.05 C1.74 11.34 1.74 12.66 1.99 13.95 L4.15 13.53 C4.29 14.21 4.46 14.74 4.69 15.25 L4.53 14.87 C4.73 15.39 4.99 15.89 5.29 16.36 L3.54 17.7 C4.28 18.79 5.21 19.72 6.3 20.46 L7.53 18.63 C8.11 19.01 8.61 19.27 9.13 19.47 L8.75 19.31 C9.26 19.54 9.79 19.71 10.34 19.83 L10.05 22.01 C11.34 22.26 12.66 22.26 13.95 22.01 L13.53 19.85 C14.21 19.71 14.74 19.54 15.25 19.31 L14.87 19.47 C15.39 19.27 15.89 19.01 16.36 18.71 L17.7 20.46 C18.79 19.72 19.72 18.79 20.46 17.7 L18.63 16.47 C19.01 15.89 19.27 15.39 19.47 14.87 L19.31 15.25 C19.54 14.74 19.71 14.21 19.83 13.66 L22.01 13.95 C22.26 12.66 22.26 11.34 22.01 10.05 L19.85 10.47 C19.71 9.79 19.54 9.26 19.31 8.75 L19.47 9.13 C19.27 8.61 19.01 8.11 18.71 7.64 L20.46 6.3 C19.72 5.21 18.79 4.28 17.7 3.54 L16.47 5.37 C15.89 4.99 15.39 4.73 14.87 4.53 Z" />
+    <path android:strokeColor="#FF2F7D6C" android:strokeWidth="1.6"
+        android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:fillColor="@android:color/transparent"
+        android:pathData="M15.5 12 C15.5 10.07 13.93 8.5 12 8.5 C10.07 8.5 8.5 10.07 8.5 12 C8.5 13.93 10.07 15.5 12 15.5 C13.93 15.5 15.5 13.93 15.5 12 Z" />
+</vector>

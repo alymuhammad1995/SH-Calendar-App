@@ -1,0 +1,41 @@
+package com.shoughi.calendar.data
+
+import androidx.room.Entity
+import androidx.room.Index
+import androidx.room.PrimaryKey
+
+@Entity(tableName = "events", indices = [Index("startAt")])
+data class EventEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val title: String,
+    val startAt: Long,
+    val durationMinutes: Int = 60,
+    val allDay: Boolean = false,
+    val reminderMinutesBefore: Int? = 10,
+    /** Reminders after the first, comma separated minutes before the start. */
+    val extraReminders: String = "",
+    val calendarId: Long = 1,
+    val note: String? = null,
+    /** Where it happens, as it would be written on a card. */
+    val location: String? = null,
+    /** NONE, DAILY, WEEKLY, MONTHLY or YEARLY. */
+    val recurrence: String = "NONE",
+    /** GREGORIAN or HIJRI: which calendar a monthly or yearly repeat counts in. */
+    val recurrenceBasis: String = "gregorian",
+    /** Comma-separated ISO dates removed from the series. */
+    val exceptions: String = "",
+    /** Last date the series may occur on, ISO date, or null for no end. */
+    val until: String? = null,
+    /** The colour he picked for this event alone, or null to wear its calendar's colour. */
+    val colorArgb: Long? = null,
+    /** The event's id on Google's side once it is synced, or null for an event that lives here only. */
+    val remoteId: String? = null,
+    val createdAt: Long = System.currentTimeMillis(),
+    /** When this row last changed here. The merge compares it with Google's `updated`. */
+    val modifiedAt: Long = System.currentTimeMillis(),
+    /**
+     * When it was deleted here, if it has a copy on Google. The row stays until the deletion has
+     * been sent: a row that is simply gone cannot be told apart from a row that was never synced.
+     */
+    val deletedAt: Long? = null
+)

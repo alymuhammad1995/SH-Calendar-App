@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      The preview build must be tellable apart from the legacy app on the home screen, where both
+      sit side by side. The legacy app is called SH-Calendar, so the preview says so.
+    -->
+    <string name="app_name">SH-Calendar معاينة</string>
+</resources>
