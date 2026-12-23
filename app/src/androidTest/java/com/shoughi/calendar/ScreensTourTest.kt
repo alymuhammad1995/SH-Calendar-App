@@ -29,9 +29,19 @@ class ScreensTourTest {
 
     private fun save(name: String) {
         compose.waitForIdle()
+        // A reminder from an earlier test fires a heads-up banner over the top of the screen, and a
+        // screenshot with a system banner across the header is not a picture of the app.
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        androidx.core.app.NotificationManagerCompat.from(context).cancelAll()
+        runCatching {
+            InstrumentationRegistry.getInstrumentation().uiAutomation
+                .executeShellCommand("cmd statusbar collapse").close()
+        }
+        Thread.sleep(400)
+        compose.waitForIdle()
         val bitmap: Bitmap = framebufferScreenshot()
         val bytes = java.io.ByteArrayOutputStream().use { out ->
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+            bitmap.compress(Bitmap.CompressFormat.PNG, 80, out)
             out.toByteArray()
         }
         val dir = File(
