@@ -50,6 +50,16 @@ class ScreensTourTest {
         compose.waitForIdle()
     }
 
+    private fun openSettings() {
+        tap("open-settings")
+        await("row-theme")
+    }
+
+    private fun closeSettings() {
+        compose.backToPreviousScreen()
+        await("month-screen")
+    }
+
     @Test
     fun everyScreenPhotographed() {
         await("month-screen")
@@ -71,12 +81,14 @@ class ScreensTourTest {
         tap("view-tab-4"); await("agenda-screen"); save("06-agenda.png")
         tap("view-tab-0"); await("month-screen")
 
-        tap("open-settings"); await("row-theme"); save("07-settings.png")
+        openSettings(); save("07-settings.png")
         tap("row-google-sync"); await("google-sign-in"); save("08-google-sync.png")
-        compose.backToPreviousScreen(); await("row-theme")
-        tap("row-widget-style"); await("widget-style-CLEAR"); save("09-widget-style.png")
-        compose.backToPreviousScreen(); await("row-theme")
-        tap("about-row")
+        // One back closes the whole sheet, whatever page it is showing, so the next page is reached by
+        // opening the sheet again rather than by stepping back through it.
+        closeSettings()
+        openSettings(); tap("row-widget-style"); await("widget-style-CLEAR"); save("09-widget-style.png")
+        closeSettings()
+        openSettings(); tap("about-row")
         compose.waitForIdle()
         Thread.sleep(600)
         save("10-about.png")
