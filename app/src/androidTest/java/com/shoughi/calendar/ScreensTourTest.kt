@@ -186,7 +186,8 @@ class ScreensTourTest {
         compose.onNodeWithTag("add-event-fab").performClick()
         await("editor-title", 10_000)
         compose.onNodeWithTag("editor-title").performTextInput("مراجعة في نادي النيل")
-        compose.awaitStill()
+        // The editor has its own save row, and settling is measured on a node that is really there.
+        compose.awaitStill("editor-save")
         save("01-event-editor.png")
         tap("editor-save")
         await("month-screen")
