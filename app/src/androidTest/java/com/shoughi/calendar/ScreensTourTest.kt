@@ -10,6 +10,7 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -186,9 +187,19 @@ class ScreensTourTest {
         compose.onNodeWithTag("add-event-fab").performClick()
         await("editor-title", 10_000)
         compose.onNodeWithTag("editor-title").performTextInput("مراجعة في نادي النيل")
+        // The keyboard covers the lower half of the editor, and a frame of half a screen is not a
+        // picture of the screen. ESC puts it away without closing the sheet; back would close it.
+        InstrumentationRegistry.getInstrumentation().uiAutomation
+            .executeShellCommand("input keyevent 111").close()
+        Thread.sleep(400)
         // The editor has its own save row, and settling is measured on a node that is really there.
         compose.awaitStill("editor-save")
         save("01-event-editor.png")
+        // The fields below the fold are part of the same screen, so they get their own frame.
+        compose.onNodeWithTag("editor-url").performScrollTo()
+        compose.waitForIdle()
+        Thread.sleep(300)
+        save("01a-event-editor-below.png")
         tap("editor-save")
         await("month-screen")
         save("02-month.png")
