@@ -552,7 +552,9 @@ private fun EventRow(event: CalendarEvent, arabic: Boolean, onClick: () -> Unit 
                 Text(
                     // A whole-day event has no time of day to print.
                     text = if (event.allDay) stringResource(R.string.event_all_day)
-                    else DateNames.clock(event.start.hour, event.start.minute, arabic),
+                    // The list row is a label, not a sentence: ١٠ ص on the hour, ١٠:٣٠ ص otherwise.
+                    // The full clock is still what the screen reader and the event's own page say.
+                    else DateNames.clockCompact(event.start.hour, event.start.minute, arabic),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

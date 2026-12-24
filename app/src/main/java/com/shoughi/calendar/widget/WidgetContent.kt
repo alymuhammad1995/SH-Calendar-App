@@ -62,7 +62,8 @@ object WidgetBuilder {
             hijri = if (hijriFirst) gregorianLine else hijriLine,
             lines = upcoming.map { event ->
                 WidgetLine(
-                    time = DateNames.clock(event.start.hour, event.start.minute, arabic),
+                    // A widget line is a label on a small surface: ١٠ ص, not ١٠:٠٠ ص.
+                    time = DateNames.clockCompact(event.start.hour, event.start.minute, arabic),
                     title = event.title,
                     colorArgb = event.colorArgb,
                     dayPrefix = if (event.start.toLocalDate() == tomorrow) tomorrowWord else ""

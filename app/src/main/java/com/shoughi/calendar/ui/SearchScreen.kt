@@ -252,7 +252,7 @@ private fun SearchResultRow(event: EventRef, arabic: Boolean, onClick: () -> Uni
                     text = DateNames.weekday(event.start.dayOfWeek, arabic) + " " +
                         DateNames.digits(event.start.dayOfMonth, arabic) + " " +
                         DateNames.gregorianMonth(event.start.month, arabic) + " · " +
-                        DateNames.clock(event.start.hour, event.start.minute, arabic),
+                        DateNames.clockCompact(event.start.hour, event.start.minute, arabic),
                     fontSize = AgendaMetrics.timeSize,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1

@@ -278,7 +278,9 @@ private fun AgendaRow(
                             }
                     ) {
                         Text(
-                            text = DateNames.clock(entry.start.hour, entry.start.minute, arabic),
+                            // ١٠ ص rather than ١٠:٠٠ ص: two Arabic-Indic zeros at this size read as
+                            // an ellipsis, and the row said "١٠:.. ص".
+                            text = DateNames.clockCompact(entry.start.hour, entry.start.minute, arabic),
                             fontSize = AgendaMetrics.timeSize,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1
@@ -290,7 +292,7 @@ private fun AgendaRow(
                             maxLines = 1
                         )
                         Text(
-                            text = DateNames.clock(entry.end.hour, entry.end.minute, arabic),
+                            text = DateNames.clockCompact(entry.end.hour, entry.end.minute, arabic),
                             fontSize = AgendaMetrics.timeSize,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1
