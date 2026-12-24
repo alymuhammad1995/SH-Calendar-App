@@ -312,7 +312,23 @@ fun CalendarScreen(
                 .map { occurrence -> event.copy(start = occurrence) }
         }
     }
-    val eventsByDate = remember(expanded) { expanded.groupBy { it.start.toLocalDate() } }
+    val eventsByDate = remember(expanded) {
+        // A whole-day event that runs over several days belongs to every day it covers, not only
+        // to the day it began on: a week away is a week on the calendar.
+        val map = mutableMapOf<LocalDate, MutableList<com.shoughi.calendar.data.CalendarEvent>>()
+        expanded.forEach { event ->
+            val first = event.start.toLocalDate()
+            val last = com.shoughi.calendar.domain.MonthSpans.lastDay(
+                first, event.durationMinutes, event.allDay
+            )
+            var day = first
+            while (!day.isAfter(last)) {
+                map.getOrPut(day) { mutableListOf() }.add(event)
+                day = day.plusDays(1)
+            }
+        }
+        map
+    }
     val calendarInfos = calendars
     val flatEvents = remember(expanded, calendars) {
         expanded.map {

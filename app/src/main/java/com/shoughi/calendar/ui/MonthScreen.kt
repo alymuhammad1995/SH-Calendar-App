@@ -214,7 +214,17 @@ fun MonthScreenContent(
                             eventColors = eventsByDate[date]?.map { Color(CalendarFilter.colorOf(it, calendars)) } ?: emptyList(),
                             eventTitles = eventsByDate[date].orEmpty()
                                 .sortedWith(compareBy({ it.start }, { it.id }))
-                                .map { it.title },
+                                .map { event ->
+                                    // A span says at each end whether it carries on.
+                                    val first = event.start.toLocalDate()
+                                    val last = com.shoughi.calendar.domain.MonthSpans.lastDay(
+                                        first, event.durationMinutes, event.allDay
+                                    )
+                                    com.shoughi.calendar.domain.MonthSpans.label(
+                                        event.title,
+                                        com.shoughi.calendar.domain.MonthSpans.position(first, last, date)
+                                    )
+                                },
                             hasTasks = tasksByDate[date].orEmpty().any { !it.done },
                             hijriAdjustment = hijriAdjustment,
                             arabic = arabic,
