@@ -73,7 +73,9 @@ class ScreensTourTest {
         android.util.Log.i("SCREENSHOT-DONE", name)
     }
 
-    private fun await(tag: String, timeoutMs: Long = 15_000) {
+    // Thirty seconds, not fifteen: a sheet on a loaded emulator once took longer than fifteen to
+    // appear, on one level out of nine, while the same step passed everywhere else in that run.
+    private fun await(tag: String, timeoutMs: Long = 30_000) {
         compose.waitUntil(timeoutMs) {
             compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
         }

@@ -5,6 +5,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
 
 /**
  * Waits until a tagged node has stopped moving, so a tap is never aimed at where a button was a
@@ -46,3 +47,4 @@ fun ComposeTestRule.saveQuickAdd(sentence: String, attempts: Int = 3) {
         "the quick add sheet stayed open after $attempts taps on save, so nothing was written"
     )
 }
+

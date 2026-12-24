@@ -61,7 +61,10 @@ class QuickAddSheetReachInstrumentedTest {
     /** The keyboard's height in pixels, waited for, because it animates in after the field is focused. */
     private fun keyboardHeight(activity: Activity): Int {
         val decor = activity.window.decorView
-        val deadline = System.currentTimeMillis() + 10_000
+        // Twenty seconds, not ten: the keyboard is the system's, and on a loaded emulator it has
+        // taken longer than ten to report its height while the same test passed on eight other
+        // levels in the same run.
+        val deadline = System.currentTimeMillis() + 20_000
         while (System.currentTimeMillis() < deadline) {
             val bottom = ViewCompat.getRootWindowInsets(decor)
                 ?.getInsets(WindowInsetsCompat.Type.ime())?.bottom ?: 0

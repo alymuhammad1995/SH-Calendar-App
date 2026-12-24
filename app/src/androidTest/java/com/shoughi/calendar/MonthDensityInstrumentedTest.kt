@@ -28,8 +28,15 @@ class MonthDensityInstrumentedTest {
     @get:Rule
     val compose = createAndroidComposeRule<MainActivity>()
 
+    /**
+     * Waits for a tag, for longer than the fifteen seconds this used to allow.
+     *
+     * On one emulator in five the settings sheet took longer than that to appear, and the same test
+     * passed on the other levels in the same run: the wait was measuring the runner's window, not
+     * the app. Thirty seconds is still a wait, and the assertion that follows still has to hold.
+     */
     private fun await(tag: String) {
-        compose.waitUntil(15_000) {
+        compose.waitUntil(30_000) {
             compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
         }
     }
