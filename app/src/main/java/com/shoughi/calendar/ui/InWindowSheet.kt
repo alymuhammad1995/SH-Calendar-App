@@ -6,18 +6,23 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
 
 /**
  * A bottom sheet drawn inside the app's own window, in the same shape Material's dialog-hosted one
@@ -66,7 +71,25 @@ fun InWindowSheet(
                     .fillMaxSize()
                     .windowInsetsPadding(BottomSheetDefaults.windowInsets)
             ) {
-                BottomSheetDefaults.DragHandle()
+                // The handle is drawn here rather than taken from BottomSheetDefaults: the same
+                // width, height, colour and top padding, but centred on the sheet by this Box, which
+                // is what the dialog's handle did. Handing the job to the library put it against the
+                // right edge in Arabic.
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 22.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(width = 32.dp, height = 4.dp)
+                            .background(
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                                shape = RoundedCornerShape(50)
+                            )
+                    )
+                }
                 content()
             }
         }
