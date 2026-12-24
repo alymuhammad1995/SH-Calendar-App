@@ -1,11 +1,13 @@
 package com.shoughi.calendar
 
 import android.graphics.Bitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
@@ -54,7 +56,18 @@ class ScreensTourTest {
         }
         Thread.sleep(400)
         compose.waitForIdle()
-        val bitmap: Bitmap = framebufferScreenshot()
+        // The app's own window when there is only one, which is the case on every page but the ones
+        // with a sheet over them. The framebuffer carries whatever else the system is drawing, and on
+        // this emulator that has been the launcher's "isn't responding" box across the middle of the
+        // year page. The app's window cannot contain that box.
+        val bitmap: Bitmap = runCatching {
+            val roots = compose.onAllNodes(androidx.compose.ui.test.isRoot()).fetchSemanticsNodes()
+            if (roots.size == 1) {
+                compose.onRoot().captureToImage().asAndroidBitmap()
+            } else {
+                framebufferScreenshot()
+            }
+        }.getOrElse { framebufferScreenshot() }
         val bytes = java.io.ByteArrayOutputStream().use { out ->
             bitmap.compress(Bitmap.CompressFormat.PNG, 80, out)
             out.toByteArray()
