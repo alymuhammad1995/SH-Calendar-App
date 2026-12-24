@@ -130,20 +130,6 @@ class ScreensTourTest {
         await("month-screen")
         save("02-month.png")
 
-        // The calendars sheet was the screen he found half in English, and no frame of it existed.
-        // It is taken here, straight off the month page, rather than at the end of the tour: taken at
-        // the end, the settings sheet was still sliding out behind it, which is a state nobody can
-        // reach.
-        compose.onNodeWithTag("open-calendars").performClick()
-        await("add-calendar")
-        compose.waitForIdle()
-        Thread.sleep(600)
-        save("02b-calendars.png")
-        compose.backToPreviousScreen()
-        compose.waitUntil(5_000) {
-            compose.onAllNodesWithTag("add-calendar").fetchSemanticsNodes().isEmpty()
-        }
-        await("month-screen")
 
         tap("view-tab-1"); await("week-screen"); save("03-week.png")
         tap("view-tab-2"); await("day-screen"); save("04-day.png")
@@ -204,16 +190,18 @@ class ScreensTourTest {
         // the tour photographed the settings sheet and never this one. It is photographed here, with
         // the occasion calendars in it, so the next complaint about it can be answered with pixels.
         closeSettings()
-        // The month page has to be back before the next sheet opens: the first frame of the calendars
-        // sheet had the settings sheet still sliding out behind it, which is a state nobody can reach.
+        // The settings rows have to be gone before the next sheet opens. Waiting for the month page
+        // was not enough: it is in the tree behind the sheet the whole time, so the wait returned at
+        // once and the first calendars frame caught the settings sheet still sliding out behind it.
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithTag("row-theme").fetchSemanticsNodes().isEmpty()
+        }
         await("month-screen")
         compose.onNodeWithTag("open-calendars").performClick()
         await("add-calendar")
         compose.waitForIdle()
         Thread.sleep(600)
         save("11-calendars.png")
-        compose.backToPreviousScreen()
-        await("month-screen")
 
         if (wantedTheme == "dark") {
             // Left as it was found: the tests after this one expect the phone's own appearance.
