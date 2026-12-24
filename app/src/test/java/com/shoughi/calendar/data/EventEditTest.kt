@@ -201,4 +201,31 @@ class EventEditTest {
         // come back, including one at the start and one the chips do not offer.
         assertEquals(setOf(240, 1440, 0), repository.byId(id)!!.reminders.toSet())
     }
+
+    /**
+     * A zone belongs to the event, not to the phone: nine in the morning in Tokyo is nine in the
+     * morning in Tokyo, and the app shows it as two in the morning in Cairo.
+     */
+    @Test
+    fun anEventKeepsItsOwnZone() = runBlocking {
+        val id = repository.add(
+            QuickEvent(
+                title = "رحلة",
+                start = LocalDateTime.of(2026, 1, 5, 9, 0),
+                durationMinutes = 60
+            ),
+            zone = java.time.ZoneId.of("Asia/Tokyo")
+        )
+
+        val event = repository.byId(id)!!
+        assertEquals(java.time.ZoneId.of("Asia/Tokyo"), event.zone)
+        assertEquals(LocalDateTime.of(2026, 1, 5, 2, 0), event.start)
+    }
+
+    /** An event with no zone of its own is simply where the phone is. */
+    @Test
+    fun anEventWithoutAZoneTravelsWithThePhone() = runBlocking {
+        val id = addOne()
+        assertNull(repository.byId(id)!!.zone)
+    }
 }

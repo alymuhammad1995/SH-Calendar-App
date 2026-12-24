@@ -557,7 +557,8 @@ fun CalendarScreen(
                                 recurrenceCount = draft.recurrenceCount,
                                 recurrenceWeekday = draft.recurrenceWeekday,
                                 recurrenceWeekOfMonth = draft.recurrenceWeekOfMonth,
-                                until = draft.until
+                                until = draft.until,
+                                zone = draft.zone
                             )
                             sheet = CalendarSheet.NONE
                         },

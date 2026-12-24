@@ -3,6 +3,7 @@ package com.shoughi.calendar.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -76,7 +77,9 @@ internal data class EventDraft(
     val recurrenceCount: Int? = null,
     val recurrenceWeekday: java.time.DayOfWeek? = null,
     val recurrenceWeekOfMonth: Int? = null,
-    val until: LocalDate? = null
+    val until: LocalDate? = null,
+    /** The zone the wall time belongs to, or null when the event travels with the phone. */
+    val zone: java.time.ZoneId? = null
 )
 
 @Composable
@@ -125,6 +128,8 @@ internal fun EventEditorSheet(
     var repeatCount by remember { mutableStateOf(initial?.recurrenceCount ?: 10) }
     var repeatUntil by remember { mutableStateOf(initial?.until) }
     var untilPickerOpen by remember { mutableStateOf(false) }
+    var eventZone by remember { mutableStateOf(initial?.zone) }
+    var zonePickerOpen by remember { mutableStateOf(false) }
     // Several reminders per event: ten minutes before and an hour before are both reasonable for
     // the same appointment, and the app already schedules every one it is given.
     var reminders by remember { mutableStateOf(initial?.reminders?.toSet() ?: emptySet()) }
@@ -256,6 +261,36 @@ internal fun EventEditorSheet(
                         modifier = Modifier.testTag("editor-calendar-${calendar.id}")
                     )
                 }
+            }
+
+            SectionLabel(stringResource(R.string.editor_timezone))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .clickable { zonePickerOpen = true }
+                    .padding(horizontal = 6.dp, vertical = 8.dp)
+                    .testTag("editor-zone"),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = eventZone?.id ?: stringResource(R.string.editor_timezone_device),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    text = java.time.ZoneId.systemDefault().id,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            if (zonePickerOpen) {
+                ZonePicker(
+                    arabic = arabic,
+                    selected = eventZone,
+                    onPick = { eventZone = it; zonePickerOpen = false },
+                    onDismiss = { zonePickerOpen = false }
+                )
             }
 
             SectionLabel(stringResource(R.string.editor_repeat))
@@ -567,7 +602,8 @@ internal fun EventEditorSheet(
                                     if (recurrence == Recurrence.MONTHLY_WEEKDAY) weekday else null,
                                 recurrenceWeekOfMonth =
                                     if (recurrence == Recurrence.MONTHLY_WEEKDAY) weekOfMonth else null,
-                                until = if (endMode == RepeatEnd.DATE) repeatUntil else null
+                                until = if (endMode == RepeatEnd.DATE) repeatUntil else null,
+                                zone = eventZone
                             )
                         )
                     }
@@ -711,4 +747,86 @@ private fun reminderLabel(minutes: Int, arabic: Boolean): String = when {
     minutes % 60 == 0 ->
         stringResource(R.string.editor_hours_before, DateNames.digits(minutes / 60, arabic))
     else -> stringResource(R.string.editor_minutes_before, DateNames.digits(minutes, arabic))
+}
+
+/**
+ * Picking the zone an event belongs to. The phone's own zone is the first choice, because most events
+ * are where he is; the rest are searchable by city, which is how people know a zone.
+ */
+@Composable
+private fun ZonePicker(
+    arabic: Boolean,
+    selected: java.time.ZoneId?,
+    onPick: (java.time.ZoneId?) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var filter by remember { mutableStateOf("") }
+    val zones = remember {
+        java.time.ZoneId.getAvailableZoneIds()
+            .filter { it.contains('/') && !it.startsWith("SystemV") }
+            .sorted()
+    }
+    val shown = remember(filter) {
+        val query = filter.trim().replace(' ', '_')
+        if (query.isEmpty()) zones else zones.filter { it.contains(query, ignoreCase = true) }
+    }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onDismiss, modifier = Modifier.testTag("zone-cancel")) {
+                Text(stringResource(R.string.close))
+            }
+        },
+        title = { Text(stringResource(R.string.editor_timezone)) },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = filter,
+                    onValueChange = { filter = it },
+                    modifier = Modifier.fillMaxWidth().testTag("zone-search"),
+                    placeholder = { Text(stringResource(R.string.editor_timezone_search)) },
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.bodyMedium
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable { onPick(null) }
+                        .padding(vertical = 10.dp, horizontal = 4.dp)
+                        .testTag("zone-device"),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(R.string.editor_timezone_device),
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+                androidx.compose.foundation.lazy.LazyColumn(
+                    modifier = Modifier.fillMaxWidth().height(280.dp)
+                ) {
+                    items(shown) { id ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable { onPick(java.time.ZoneId.of(id)) }
+                                .padding(vertical = 8.dp, horizontal = 4.dp)
+                                .testTag("zone-$id"),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = id.replace('_', ' '),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = if (id == selected?.id) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    )
 }

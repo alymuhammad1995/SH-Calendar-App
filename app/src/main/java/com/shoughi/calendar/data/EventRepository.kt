@@ -38,7 +38,9 @@ data class CalendarEvent(
     val recurrenceCount: Int? = null,
     /** MONTHLY_WEEKDAY: which weekday, and which of its turns in the month. */
     val recurrenceWeekday: java.time.DayOfWeek? = null,
-    val recurrenceWeekOfMonth: Int? = null
+    val recurrenceWeekOfMonth: Int? = null,
+    /** The zone the wall time belongs to, or null when the event travels with the phone. */
+    val zone: ZoneId? = null
 ) {
     /** The series rules as one value, for whoever expands them. */
     val repeatSpec: RecurrenceSpec
@@ -68,15 +70,17 @@ class EventRepository(private val dao: EventDao, private val zone: ZoneId = Zone
         recurrenceInterval: Int = 1,
         recurrenceCount: Int? = null,
         recurrenceWeekday: java.time.DayOfWeek? = null,
-        recurrenceWeekOfMonth: Int? = null
+        recurrenceWeekOfMonth: Int? = null,
+        zone: ZoneId? = null
     ): Long = dao.insert(
         EventEntity(
             title = event.title,
-            startAt = event.start.atZone(zone).toInstant().toEpochMilli(),
+            startAt = event.start.atZone(zone ?: this.zone).toInstant().toEpochMilli(),
             durationMinutes = event.durationMinutes,
             allDay = event.allDay,
             note = event.note,
             colorArgb = colorArgb,
+            zoneId = zone?.id,
             location = event.location,
             url = event.url,
             // The first offset keeps the original column, the rest ride along beside it.
@@ -116,13 +120,15 @@ class EventRepository(private val dao: EventDao, private val zone: ZoneId = Zone
         recurrenceCount: Int? = null,
         recurrenceWeekday: java.time.DayOfWeek? = null,
         recurrenceWeekOfMonth: Int? = null,
-        until: LocalDate? = null
+        until: LocalDate? = null,
+        zone: ZoneId? = null
     ) {
         val current = dao.byId(id) ?: return
         dao.update(
             current.copy(
                 title = title,
-                startAt = start.atZone(zone).toInstant().toEpochMilli(),
+                startAt = start.atZone(zone ?: this.zone).toInstant().toEpochMilli(),
+                zoneId = zone?.id,
                 durationMinutes = durationMinutes,
                 allDay = allDay,
                 calendarId = calendarId,
@@ -218,6 +224,7 @@ class EventRepository(private val dao: EventDao, private val zone: ZoneId = Zone
         recurrenceCount = event.recurrenceCount,
         recurrenceWeekday = event.recurrenceWeekday?.value,
         recurrenceWeekOfMonth = event.recurrenceWeekOfMonth,
+        zoneId = event.zone?.id,
         colorArgb = event.colorArgb
     )
 
@@ -242,6 +249,7 @@ class EventRepository(private val dao: EventDao, private val zone: ZoneId = Zone
         recurrenceInterval = recurrenceInterval,
         recurrenceCount = recurrenceCount,
         recurrenceWeekday = recurrenceWeekday?.let { java.time.DayOfWeek.of(it) },
-        recurrenceWeekOfMonth = recurrenceWeekOfMonth
+        recurrenceWeekOfMonth = recurrenceWeekOfMonth,
+        zone = zoneId?.let { runCatching { ZoneId.of(it) }.getOrNull() }
     )
 }

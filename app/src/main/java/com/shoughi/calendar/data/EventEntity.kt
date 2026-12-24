@@ -36,6 +36,11 @@ data class EventEntity(
     val recurrenceWeekday: Int? = null,
     /** MONTHLY_WEEKDAY only: 1 to 4, or -1 for the last such weekday of the month. */
     val recurrenceWeekOfMonth: Int? = null,
+    /**
+     * The zone the event's wall time belongs to, such as "Asia/Tokyo", or null when the event simply
+     * travels with the phone. A flight at nine in the morning is nine in the morning where it leaves.
+     */
+    val zoneId: String? = null,
     /** The colour he picked for this event alone, or null to wear its calendar's colour. */
     val colorArgb: Long? = null,
     /** The event's id on Google's side once it is synced, or null for an event that lives here only. */

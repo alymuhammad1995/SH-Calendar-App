@@ -528,7 +528,8 @@ class MonthViewModel(application: Application) : AndroidViewModel(application) {
         recurrenceCount: Int? = null,
         recurrenceWeekday: java.time.DayOfWeek? = null,
         recurrenceWeekOfMonth: Int? = null,
-        until: java.time.LocalDate? = null
+        until: java.time.LocalDate? = null,
+        zone: java.time.ZoneId? = null
     ) {
         viewModelScope.launch {
             if (id == null) {
@@ -549,7 +550,8 @@ class MonthViewModel(application: Application) : AndroidViewModel(application) {
                     recurrenceInterval = recurrenceInterval,
                     recurrenceCount = recurrenceCount,
                     recurrenceWeekday = recurrenceWeekday,
-                    recurrenceWeekOfMonth = recurrenceWeekOfMonth
+                    recurrenceWeekOfMonth = recurrenceWeekOfMonth,
+                    zone = zone
                 )
                 if (until != null) repository.setUntil(saved, until)
             } else {
