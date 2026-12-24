@@ -456,6 +456,7 @@ private fun DayCell(
                             .testTag("day-marker")
                     )
                 }
+                MoreCount(eventTitles.size - 1, arabic)
                 TaskRing(hasTasks)
             }
             // One bar for each event, which is Apple's Stacked.
@@ -472,6 +473,7 @@ private fun DayCell(
                             .testTag("day-bar")
                     )
                 }
+                MoreCount(eventTitles.size - 3, arabic)
                 TaskRing(hasTasks)
             }
             // The events by name, which is Apple's Details. Two lines is what a cell holds without
@@ -492,11 +494,28 @@ private fun DayCell(
                             overflow = TextOverflow.Ellipsis
                         )
                     }
+                    MoreCount(eventTitles.size - 2, arabic)
                     if (hasTasks) TaskRing(true)
                 }
             }
         }
     }
+}
+
+/**
+ * How many more events the day holds than the cell could show: «+٢» rather than a fourth dot that
+ * says nothing. Nothing at all when the cell already shows everything.
+ */
+@Composable
+private fun MoreCount(more: Int, arabic: Boolean) {
+    if (more <= 0) return
+    Text(
+        text = "+" + com.shoughi.calendar.domain.DateNames.digits(more, arabic),
+        modifier = Modifier.testTag("day-more"),
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1
+    )
 }
 
 /** A task is something to do rather than something to attend, so it is a ring where an event is a dot. */
