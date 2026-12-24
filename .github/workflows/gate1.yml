@@ -154,23 +154,11 @@ jobs:
             adb exec-out screencap -p > app/build/gate1/screen.png 2>/dev/null || true
             adb logcat -d > app/build/gate1/logcat.txt 2>/dev/null || true
             # The app's own captures: the screenshots the tour and the other tests took while
-            # running. They are written to the app's external files folder, and the loop that used to
-            # read "files/evidence" looked in the app's internal folder instead, where nothing is
-            # ever written: every run kept ten 46-byte files and the logcat transport below was the
-            # only way to see anything. Pull the folder, then read any file that is missing or a stub
-            # through run-as on the absolute path, which the app's own uid can always read.
-            mkdir -p app/build/gate1/evidence
-            EVIDENCE=/sdcard/Android/data/com.shoughi.calendar/files/evidence
-            adb shell ls -la "$EVIDENCE" || true
-            adb pull "$EVIDENCE/." app/build/gate1/evidence/ || true
-            for name in 01-event-editor 02-month 03-week 04-day 05-year 06-agenda 07-settings 08-google-sync 09-widget-style 10-about; do
-              kept="app/build/gate1/evidence/$name.png"
-              size=$(stat -c%s "$kept" 2>/dev/null || echo 0)
-              if [ "$size" -lt 1000 ]; then
-                adb exec-out run-as com.shoughi.calendar cat "$EVIDENCE/$name.png" > "$kept" 2>/dev/null || true
-              fi
-            done
-            ls -la app/build/gate1/evidence || true
+            # running. One command, calling one script: the action runs each line of this script as
+            # its own `sh -c`, so a variable set on one line is gone on the next and a `for` spread
+            # over several lines is cut in half. ci/collect-evidence.sh pulls the folder the app
+            # really writes to and reads anything missing through run-as.
+            bash ci/collect-evidence.sh || true
             ls -la app/build/gate1 || true
             exit ${STATUS:-0}
 
