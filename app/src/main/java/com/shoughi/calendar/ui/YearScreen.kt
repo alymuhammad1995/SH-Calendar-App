@@ -228,9 +228,10 @@ fun YearScreenContent(
                     repeat(YearMetrics.COLUMNS - row.size) { Box(Modifier.weight(1f)) }
                 }
             }
-            // The add button floats over this page, so the grid keeps clear of it at the end of the
-            // scroll instead of hiding the last month's numbers underneath.
-            Box(Modifier.height(AgendaMetrics.listBottomPadding))
+            // The rows share the page, so 96dp of clearance here was not protecting the last month
+            // from anything: it was the band of empty page under December that he asked about. A
+            // small margin is all the grid needs to not touch the navigation bar.
+            Box(Modifier.height(12.dp))
         }
     }
 }
