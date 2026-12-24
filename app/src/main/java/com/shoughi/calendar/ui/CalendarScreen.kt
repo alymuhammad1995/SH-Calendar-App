@@ -563,7 +563,15 @@ fun CalendarScreen(
                         editorOpen = false
                     }
                 },
-                onQuickAdd = { editorOpen = false; showSheet = true },
+                // The editor's window has to be gone before the sentence box opens: opened together,
+                // the second sheet sat behind the first one's window and nothing on it could be
+                // tapped.
+                onQuickAdd = {
+                    scope.launch { sheetState.hide() }.invokeOnCompletion {
+                        editorOpen = false
+                        showSheet = true
+                    }
+                },
                 onCancel = { editorOpen = false }
             )
         }
