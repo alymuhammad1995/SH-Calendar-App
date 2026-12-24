@@ -61,16 +61,11 @@ class ScreensTourTest {
         // this emulator that has been the launcher's "isn't responding" box across the middle of the
         // year page. The app's window cannot contain that box.
         val bitmap: Bitmap = runCatching {
-            val all = compose.onAllNodes(androidx.compose.ui.test.isRoot())
-            val roots = all.fetchSemanticsNodes()
-            when {
-                roots.size == 1 -> compose.onRoot().captureToImage().asAndroidBitmap()
-                // A sheet or a dialog is its own window, and it is added last. Capturing it directly
-                // keeps the frame to what the app is showing: the framebuffer would also carry the
-                // system's own windows, and on this emulator that has been the launcher's
-                // "isn't responding" box.
-                roots.size > 1 -> all[roots.size - 1].captureToImage().asAndroidBitmap()
-                else -> framebufferScreenshot()
+            val roots = compose.onAllNodes(androidx.compose.ui.test.isRoot()).fetchSemanticsNodes()
+            if (roots.size == 1) {
+                compose.onRoot().captureToImage().asAndroidBitmap()
+            } else {
+                framebufferScreenshot()
             }
         }.getOrElse { framebufferScreenshot() }
         val bytes = java.io.ByteArrayOutputStream().use { out ->
