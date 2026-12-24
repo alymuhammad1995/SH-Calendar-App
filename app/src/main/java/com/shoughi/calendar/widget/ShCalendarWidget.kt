@@ -12,7 +12,7 @@ import com.shoughi.calendar.MainActivity
 import com.shoughi.calendar.R
 import com.shoughi.calendar.data.CalendarDatabase
 import com.shoughi.calendar.data.EventRepository
-import com.shoughi.calendar.domain.RecurrenceExpander
+import com.shoughi.calendar.data.occurrences
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -64,12 +64,11 @@ class ShCalendarWidget : AppWidgetProvider() {
             val events = database.eventDao().all().flatMap { row ->
                 val event = repository.domainOf(row)
                 val color = calendars.firstOrNull { it.id == event.calendarId }?.colorArgb ?: DEFAULT_COLOR
-                RecurrenceExpander.occurrences(
-                    start = event.start,
-                    spec = event.repeatSpec,
-                    from = today.minusDays(1),
-                    to = today.plusDays(2),
-                    hijriAdjustment = com.shoughi.calendar.ui.HijriAdjustmentSetting.get(context)
+                event.occurrences(
+                    today.minusDays(1),
+                    today.plusDays(2),
+                    zone,
+                    com.shoughi.calendar.ui.HijriAdjustmentSetting.get(context)
                 ).map { start ->
                     WidgetEvent(
                         start = start,

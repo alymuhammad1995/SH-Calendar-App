@@ -298,6 +298,17 @@ private fun AgendaRow(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1
                         )
+                        // An event that keeps its own clock says which one, but only when it is not
+                        // the clock in his hand: a Cairo event in Cairo needs no explanation.
+                        entry.zone?.takeIf { it != java.time.ZoneId.systemDefault().id }?.let { id ->
+                            Text(
+                                text = " · " + id.substringAfterLast('/').replace('_', ' '),
+                                fontSize = AgendaMetrics.timeSize,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                 }
             }

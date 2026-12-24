@@ -18,7 +18,9 @@ data class EventRef(
     val location: String? = null,
     val note: String? = null,
     val colorArgb: Long = CalendarPalette.DEFAULT_COLOR_ARGB,
-    val calendarId: Long = 1
+    val calendarId: Long = 1,
+    /** The event's own zone when it has one, so a time that is not the phone's can say so. */
+    val zone: String? = null
 ) {
     val end: LocalDateTime get() = start.plusMinutes(durationMinutes.toLong())
 

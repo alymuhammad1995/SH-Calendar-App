@@ -50,7 +50,7 @@ import com.shoughi.calendar.domain.CalendarFilter
 import com.shoughi.calendar.domain.CalendarInfo
 import com.shoughi.calendar.domain.EventRef
 import com.shoughi.calendar.ui.theme.ThemeSettings
-import com.shoughi.calendar.domain.RecurrenceExpander
+import com.shoughi.calendar.data.occurrences
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -302,14 +302,11 @@ fun CalendarScreen(
         }
     }
     val expanded = remember(eventsWithOccasions, rangeStart, rangeEnd) {
+        val deviceZone = java.time.ZoneId.systemDefault()
+        val adjustment = HijriAdjustmentSetting.get(context)
         eventsWithOccasions.flatMap { event ->
-            RecurrenceExpander.occurrences(
-                start = event.start,
-                spec = event.repeatSpec,
-                from = rangeStart,
-                to = rangeEnd,
-                hijriAdjustment = HijriAdjustmentSetting.get(context)
-            )
+            // An event with its own zone repeats on that zone's clock, not on this one.
+            event.occurrences(rangeStart, rangeEnd, deviceZone, adjustment)
                 .map { occurrence -> event.copy(start = occurrence) }
         }
     }
@@ -326,7 +323,8 @@ fun CalendarScreen(
                 location = it.location,
                 note = it.note,
                 colorArgb = CalendarFilter.colorOf(it, calendars),
-                calendarId = it.calendarId
+                calendarId = it.calendarId,
+                zone = it.zone?.id
             )
         }
     }
