@@ -76,6 +76,16 @@ object DateNames {
     fun hourLabel(hour24: Int, arabic: Boolean = true): String =
         hourText(hour24, arabic) + " " + meridiem(hour24, arabic)
 
+    /**
+     * The time as it fits inside an event block: ٩ ص on the hour, ٩:٣٠ ص otherwise.
+     *
+     * The two Arabic-Indic zeros of ٩:٠٠ are two small dots on the baseline and, at the size a block
+     * can afford under a title, they read as an ellipsis: the time looked like "9:..". An event that
+     * starts on the hour says the hour and cannot be misread.
+     */
+    fun clockCompact(hour24: Int, minute: Int, arabic: Boolean = true): String =
+        if (minute == 0) hourLabel(hour24, arabic) else clock(hour24, minute, arabic)
+
     private fun hourText(hour24: Int, arabic: Boolean): String {
         val hour12 = when {
             hour24 == 0 -> 12

@@ -178,6 +178,25 @@ fun DayColumn(
             modifier = Modifier.weight(1f).fillMaxHeight().verticalScroll(scroll)
         ) {
             val gridWidth = maxWidth
+            // A week column is about fifty dp on a phone. Splitting that into lanes gives a sliver
+            // with room for "..", which is worse than showing one event wide and saying how many
+            // share the hour, so below a usable lane width the blocks take the whole column and step
+            // back a few dp each.
+            val stacked = events.any { gridWidth / it.columnCount.coerceAtLeast(1) < 44.dp }
+            // Stacked blocks have collapsed the lanes onto each other, so two events that share an
+            // hour print their titles in the same place and the two read as one garbled word. Only
+            // the first of a group keeps its title, and it is drawn last so the blocks behind it
+            // cannot dim it. The blocks behind are still drawn: their step back is what says there
+            // is more than one thing in that hour.
+            val covered = if (stacked) {
+                events.filterIndexed { index, event ->
+                    events.take(index).any { earlier ->
+                        earlier.start < event.end && event.start < earlier.end
+                    }
+                }.map { it.id }.toSet()
+            } else emptySet()
+            // Behind first, so the one carrying the title is painted on top of them.
+            val drawing = if (covered.isEmpty()) events else events.filter { it.id in covered } + events.filter { it.id !in covered }
             Column {
                 repeat(24) { hour ->
                     Box(
@@ -206,18 +225,17 @@ fun DayColumn(
                         .testTag("now-line")
                 )
             }
-            events.forEach { event ->
+            drawing.forEach { event ->
                 val startMinutes = event.start.hour * 60 + event.start.minute
                 val minutes = Duration.between(event.start, event.end).toMinutes().coerceAtLeast(15)
                 val lanes = event.columnCount.coerceAtLeast(1)
                 val byLane = gridWidth / lanes
-                // A week column is about forty dp on a phone. Splitting that into lanes gives a sliver
-                // with room for "..", which is worse than showing one event wide and saying how many
-                // share the hour, so below a usable lane width the blocks take the whole column and
-                // step back a few dp each.
-                val stacked = byLane < 44.dp
-                val slot = if (stacked) gridWidth else byLane
-                val shiftX = if (stacked) 4.dp * event.column else byLane * event.column
+                // Stepping back 4dp each still has to leave every block inside its own column: a
+                // block that runs past the edge paints over the day beside it and the grid stops
+                // reading as a grid.
+                val stackStep = 4.dp
+                val slot = if (stacked) (gridWidth - stackStep * (lanes - 1)).coerceAtLeast(8.dp) else byLane
+                val shiftX = if (stacked) stackStep * event.column else byLane * event.column
                 // A week column on a small phone is about forty dp wide: there is room for a couple of
                 // words, and printing a time under them only pushes the words out of the block.
                 val narrow = slot < 64.dp
@@ -275,6 +293,7 @@ fun DayColumn(
                         .clickable { onEventClick(event.id) }
                         .padding(horizontal = 3.dp, vertical = 2.dp)
                 ) {
+                    if (event.id !in covered) {
                     Column {
                         Text(
                             text = event.title,
@@ -287,7 +306,7 @@ fun DayColumn(
                         )
                         if (!narrow && minutes >= 45) {
                             Text(
-                                text = DateNames.clock(event.start.hour, event.start.minute, arabic),
+                                text = DateNames.clockCompact(event.start.hour, event.start.minute, arabic),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
@@ -307,6 +326,7 @@ fun DayColumn(
                             .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.55f))
                             .testTag("resize-grip")
                     )
+                    }
                 }
             }
         }
