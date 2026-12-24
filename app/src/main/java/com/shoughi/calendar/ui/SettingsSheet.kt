@@ -673,6 +673,7 @@ fun SettingsSheet(
             appName = stringResource(R.string.about_app_title),
             version = version.takeIf { it.isNotBlank() }?.let { stringResource(R.string.about_version, it) },
             credit = creditLine(
+                nameColor = MaterialTheme.colorScheme.primary,
                 template = stringResource(R.string.about_credit),
                 name = stringResource(R.string.about_developer)
             ),
@@ -959,25 +960,26 @@ private fun StepperRow(
     }
 }
 
-/** The credit line: the sentence in the text's own colour, the developer's name in blue. */
-private fun creditLine(template: String, name: String): AnnotatedString = buildAnnotatedString {
+/**
+ * The credit line: the sentence in the text's own colour, the developer's name in the app's own
+ * teal.
+ *
+ * It was a system blue of its own, and a blue in a cream and teal app reads as a link to somewhere.
+ * A credit is not something to press, and nothing here is pressable, so the name wears the colour
+ * the app already uses for the thing it is pointing at.
+ */
+private fun creditLine(template: String, name: String, nameColor: Color): AnnotatedString = buildAnnotatedString {
     val marker = template.indexOf("%1\$s")
     if (marker < 0) {
         append(template)
         return@buildAnnotatedString
     }
     append(template.substring(0, marker))
-    pushStyle(SpanStyle(color = DeveloperBlue))
+    pushStyle(SpanStyle(color = nameColor))
     append(name)
     pop()
     append(template.substring(marker + 4))
 }
-
-/**
- * The developer's name in About. A blue of its own rather than the app's teal: it is a credit, not
- * something to press, and the colour says so.
- */
-private val DeveloperBlue = Color(0xFF0A84FF)
 
 /**
  * About, in its own window. Every word is read in the sheet's composition and passed in, because a
@@ -1017,7 +1019,7 @@ private fun AboutDialog(
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                // Who made it, with the name picked out in blue and the words around it in the
+                // Who made it, with the name in the app's teal and the words around it in the
                 // text's own colour.
                 Text(credit, modifier = Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodyMedium)
             }
