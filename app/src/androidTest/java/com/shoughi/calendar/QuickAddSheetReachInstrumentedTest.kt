@@ -79,6 +79,11 @@ class QuickAddSheetReachInstrumentedTest {
         openSheet("بكرة ٩ الصبح مراجعة")
         val keyboard = keyboardHeight(compose.activity)
         assertTrue("the keyboard never came up, so this proves nothing", keyboard > 0)
+        // The keyboard slides in and the sheet shrinks with it, so the geometry is read only after
+        // both have stopped moving: a measurement taken mid-slide reads a sheet that is not the one
+        // anyone uses, and it read the reminder row as 0.0px on Android 14 while the row itself was
+        // merely still below a fold that was still moving.
+        compose.awaitStill()
         val screen = compose.activity.window.decorView.height
 
         // A squeezed sheet passes a geometry check while being useless, so the parts are measured too:

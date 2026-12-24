@@ -1001,13 +1001,27 @@ internal fun QuickAddSheet(
                 }
             }
         }
-        Spacer(Modifier.height(6.dp))
-        // One line of reminder chips, the way Apple keeps its month controls on one line: the label
-        // that used to sit above them took the height the row itself needed, and the row ended up cut
-        // through the middle at the sheet's fold. More than one reminder per event is allowed, so the
-        // chips toggle, and the line scrolls rather than squeezing its labels.
+        if (error) {
+            Text(
+                text = stringResource(R.string.not_understood),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        }
+        // The reminder chips are pinned with the buttons, not left at the end of the scroll. With the
+        // keyboard up the sheet's visible area is short, and a row that sat at the bottom of the
+        // scrolling part was below the fold: on Android 14 it measured 0.0px, and on the levels where
+        // the measurement happened before the keyboard had shrunk the sheet, the same row was still
+        // out of reach of anyone who did not think to scroll for it. One line of chips, the way Apple
+        // keeps its month controls on one line; the line scrolls sideways rather than squeezing its
+        // labels, and more than one reminder per event is allowed, so the chips toggle.
         Row(
-            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 6.dp)
+                .horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             listOf(0, 10, 30, 60, 1440).forEach { minutes ->
@@ -1028,16 +1042,6 @@ internal fun QuickAddSheet(
                     )
                 }
             }
-        }
-
-        if (error) {
-            Text(
-                text = stringResource(R.string.not_understood),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error
-            )
-        }
-        Spacer(Modifier.height(8.dp))
         }
         // Pinned below the scrolling part, so the keyboard can never hide it and no scroll can
         // carry it out of reach.

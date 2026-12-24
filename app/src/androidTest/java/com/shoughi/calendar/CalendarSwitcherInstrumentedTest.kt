@@ -42,8 +42,7 @@ class CalendarSwitcherInstrumentedTest {
         await("month-screen")
         compose.onNodeWithTag("add-event-fab").performClick()
         compose.awaitTag("quick-add-field", 10000)
-        compose.onNodeWithTag("quick-add-field").performTextInput("اليوم ٥ العصر تمرين")
-        compose.onNodeWithTag("save-event").performClick()
+        compose.saveQuickAdd("اليوم ٥ العصر تمرين")
         compose.waitUntil(15_000) { eventsNamed("تمرين") > 0 }
 
         compose.onNodeWithTag("open-calendars").performClick()

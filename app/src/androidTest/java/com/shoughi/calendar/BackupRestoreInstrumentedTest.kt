@@ -52,11 +52,7 @@ class BackupRestoreInstrumentedTest {
     private fun addEvent(sentence: String) {
         compose.onNodeWithTag("add-event-fab").performClick()
         compose.awaitTag("quick-add-field", 10000)
-        compose.onNodeWithTag("quick-add-field").performTextInput(sentence)
-        compose.onNodeWithTag("save-event").performClick()
-        compose.waitUntil(15_000) {
-            compose.onAllNodesWithTag("quick-add-field").fetchSemanticsNodes().isEmpty()
-        }
+        compose.saveQuickAdd(sentence)
     }
 
     private fun openSettings() {

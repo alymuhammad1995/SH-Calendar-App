@@ -88,11 +88,7 @@ class YearAndAgendaInstrumentedTest {
         compose.waitUntil(10_000) {
             compose.onAllNodesWithTag("quick-add-field").fetchSemanticsNodes().isNotEmpty()
         }
-        compose.onNodeWithTag("quick-add-field").performTextInput("بكرة كل اليوم مؤتمر")
-        compose.onNodeWithTag("save-event").performClick()
-        compose.waitUntil(15_000) {
-            compose.onAllNodesWithTag("quick-add-field").fetchSemanticsNodes().isEmpty()
-        }
+        compose.saveQuickAdd("بكرة كل اليوم مؤتمر")
         compose.onNodeWithTag("view-tab-2").scrollToIfPossible().performClick()
         await("day-screen")
         compose.waitUntil(10_000) {
@@ -138,11 +134,7 @@ class YearAndAgendaInstrumentedTest {
         compose.waitUntil(10_000) {
             compose.onAllNodesWithTag("quick-add-field").fetchSemanticsNodes().isNotEmpty()
         }
-        compose.onNodeWithTag("quick-add-field").performTextInput("اليوم ٩ الصبح تدريب")
-        compose.onNodeWithTag("save-event").performClick()
-        compose.waitUntil(15_000) {
-            compose.onAllNodesWithTag("quick-add-field").fetchSemanticsNodes().isEmpty()
-        }
+        compose.saveQuickAdd("اليوم ٩ الصبح تدريب")
         compose.onNodeWithTag("view-tab-2").scrollToIfPossible().performClick()
         await("day-screen")
         compose.waitUntil(10_000) {
@@ -240,8 +232,7 @@ class YearAndAgendaInstrumentedTest {
         compose.waitUntil(10_000) {
             compose.onAllNodesWithTag("quick-add-field").fetchSemanticsNodes().isNotEmpty()
         }
-        compose.onNodeWithTag("quick-add-field").performTextInput("بكرة ٥ العصر تمرين")
-        compose.onNodeWithTag("save-event").performClick()
+        compose.saveQuickAdd("بكرة ٥ العصر تمرين")
         compose.waitUntil(15_000) {
             compose.onAllNodesWithTag("month-screen").fetchSemanticsNodes().isNotEmpty()
         }

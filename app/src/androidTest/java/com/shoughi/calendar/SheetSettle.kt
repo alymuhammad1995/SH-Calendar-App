@@ -1,6 +1,9 @@
 package com.shoughi.calendar
 
 import androidx.compose.ui.test.junit4.ComposeTestRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.onNodeWithTag
 
 /**
@@ -17,4 +20,29 @@ fun ComposeTestRule.awaitStill(tag: String = "save-event", settleMs: Long = 5_00
         last = top
         Thread.sleep(80)
     }
+}
+
+/**
+ * Types a sentence into the quick add sheet, taps save, and waits for the sheet to close.
+ *
+ * The sheet slides up and the keyboard slides in under it, so a tap sent the instant the field has
+ * text is aimed at where the button was a moment ago and is swallowed: the sheet stays open, nothing
+ * is written, and the wait that follows times out with nothing to point at. It happened on API 34
+ * large and on API 35 while the same step passed on every other level. So the tap is aimed only once
+ * the sheet has settled, and aimed again if the sheet is still open after it, before this gives up.
+ */
+fun ComposeTestRule.saveQuickAdd(sentence: String, attempts: Int = 3) {
+    onNodeWithTag("quick-add-field").performTextInput(sentence)
+    repeat(attempts) {
+        awaitStill()
+        onNodeWithTag("save-event").performClick()
+        val deadline = System.currentTimeMillis() + 5_000
+        while (System.currentTimeMillis() < deadline) {
+            if (onAllNodesWithTag("quick-add-field").fetchSemanticsNodes().isEmpty()) return
+            Thread.sleep(100)
+        }
+    }
+    throw AssertionError(
+        "the quick add sheet stayed open after $attempts taps on save, so nothing was written"
+    )
 }

@@ -56,11 +56,7 @@ class SearchInstrumentedTest {
         compose.waitUntil(10_000) {
             compose.onAllNodesWithTag("quick-add-field").fetchSemanticsNodes().isNotEmpty()
         }
-        compose.onNodeWithTag("quick-add-field").performTextInput("بكرة ٩ الصبح تمرين")
-        compose.onNodeWithTag("save-event").performClick()
-        compose.waitUntil(15_000) {
-            compose.onAllNodesWithTag("quick-add-field").fetchSemanticsNodes().isEmpty()
-        }
+        compose.saveQuickAdd("بكرة ٩ الصبح تمرين")
 
         compose.onNodeWithTag("open-search").performClick()
         await("search-screen")
@@ -94,11 +90,7 @@ class SearchInstrumentedTest {
         compose.waitUntil(10_000) {
             compose.onAllNodesWithTag("quick-add-field").fetchSemanticsNodes().isNotEmpty()
         }
-        compose.onNodeWithTag("quick-add-field").performTextInput("بكرة ١٠ الصبح تدريب في نادي النيل")
-        compose.onNodeWithTag("save-event").performClick()
-        compose.waitUntil(15_000) {
-            compose.onAllNodesWithTag("quick-add-field").fetchSemanticsNodes().isEmpty()
-        }
+        compose.saveQuickAdd("بكرة ١٠ الصبح تدريب في نادي النيل")
 
         compose.onNodeWithTag("open-search").performClick()
         await("search-screen")
