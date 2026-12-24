@@ -1,5 +1,6 @@
 package com.shoughi.calendar.domain
 
+import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -16,8 +17,15 @@ data class IcsEvent(
     val allDay: Boolean,
     val note: String? = null,
     val location: String? = null,
-    /** NONE, DAILY, WEEKLY, MONTHLY or YEARLY. */
+    /** NONE, DAILY, WEEKLY, MONTHLY, MONTHLY_WEEKDAY or YEARLY. */
     val recurrence: String = "NONE",
+    /** Every N days, weeks, months or years. */
+    val interval: Int = 1,
+    /** How many occurrences the series may have, or null for no count. */
+    val count: Int? = null,
+    /** MONTHLY_WEEKDAY: which weekday, and which of its turns in the month. */
+    val weekday: DayOfWeek? = null,
+    val weekOfMonth: Int? = null,
     /** Last date the series may occur on, or null. */
     val until: LocalDate? = null,
     /** Dates removed from the series. */
@@ -66,14 +74,15 @@ object Ics {
             event.note?.takeIf { it.isNotBlank() }?.let {
                 out.append("DESCRIPTION:").append(escape(it)).append("\r\n")
             }
-            if (event.recurrence != "NONE") {
-                // "The last Thursday of the month" is a monthly rule with a day in it; iCalendar has
-                // no frequency of its own for it, and a made-up one breaks the file for every reader.
-                val frequency = if (event.recurrence == "MONTHLY_WEEKDAY") "MONTHLY" else event.recurrence
-                out.append("RRULE:FREQ=").append(frequency)
-                event.until?.let { out.append(";UNTIL=").append(DATE.format(it)) }
-                out.append("\r\n")
-            }
+            // The rule is written by the same builder Google's copy uses, so the two cannot drift.
+            Rrule.build(
+                recurrence = Recurrence.fromStorage(event.recurrence),
+                interval = event.interval,
+                count = event.count,
+                weekday = event.weekday,
+                weekOfMonth = event.weekOfMonth,
+                until = event.until
+            )?.let { out.append("RRULE:").append(it).append("\r\n") }
             if (event.exceptions.isNotEmpty()) {
                 out.append("EXDATE;VALUE=DATE:")
                     .append(event.exceptions.joinToString(",") { DATE.format(it) }).append("\r\n")
@@ -100,6 +109,7 @@ object Ics {
                 }
                 upper == "END:VEVENT" -> {
                     val f = fields ?: continue
+                    val rule = Rrule.parse(f["RRULE"])
                     val begin = start
                     if (begin != null) {
                         events += IcsEvent(
@@ -110,8 +120,12 @@ object Ics {
                             allDay = allDay,
                             note = f["DESCRIPTION"]?.let { unescape(it) },
                             location = f["LOCATION"]?.let { unescape(it) },
-                            recurrence = recurrenceOf(f["RRULE"]),
-                            until = untilOf(f["RRULE"]),
+                            recurrence = rule.recurrence,
+                            interval = rule.interval,
+                            count = rule.count,
+                            weekday = rule.weekday,
+                            weekOfMonth = rule.weekOfMonth,
+                            until = rule.until,
                             exceptions = exceptionsOf(f["EXDATE"])
                         )
                     }

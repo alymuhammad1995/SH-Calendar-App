@@ -138,7 +138,9 @@ class SyncEngine(
         ) to page.nextSyncToken
     }
 
-    private fun entityOf(event: GoogleEvent, calendarId: Long) = EventEntity(
+    private fun entityOf(event: GoogleEvent, calendarId: Long): EventEntity {
+        val pulled = com.shoughi.calendar.domain.Rrule.parse(event.recurrence)
+        return EventEntity(
         title = event.title,
         startAt = event.start.atZone(zone).toInstant().toEpochMilli(),
         durationMinutes = event.durationMinutes,
@@ -146,10 +148,15 @@ class SyncEngine(
         calendarId = calendarId,
         note = event.note,
         location = event.location,
-        recurrence = recurrenceName(event.recurrence),
+        recurrence = pulled.recurrence,
+        recurrenceInterval = pulled.interval,
+        recurrenceCount = pulled.count,
+        recurrenceWeekday = pulled.weekday?.value,
+        recurrenceWeekOfMonth = pulled.weekOfMonth,
         remoteId = event.id,
         modifiedAt = event.updatedAt
-    )
+        )
+    }
 
     private fun eventOf(row: EventEntity, remoteId: String) = GoogleEvent(
         id = remoteId,
@@ -159,7 +166,14 @@ class SyncEngine(
         allDay = row.allDay,
         note = row.note,
         location = row.location,
-        recurrence = row.recurrence.takeIf { it != "NONE" }?.let { "RRULE:FREQ=" + it }
+        recurrence = com.shoughi.calendar.domain.Rrule.build(
+            recurrence = com.shoughi.calendar.domain.Recurrence.fromStorage(row.recurrence),
+            interval = row.recurrenceInterval,
+            count = row.recurrenceCount,
+            weekday = row.recurrenceWeekday?.let { java.time.DayOfWeek.of(it) },
+            weekOfMonth = row.recurrenceWeekOfMonth,
+            until = row.until?.let { runCatching { java.time.LocalDate.parse(it) }.getOrNull() }
+        )?.let { "RRULE:" + it }
     )
 
     /** Our repeats are stored as a name; Google carries the whole rule line. */

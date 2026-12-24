@@ -24,6 +24,10 @@ object IcsMapping {
         note = event.note,
         location = event.location,
         recurrence = event.recurrence,
+        interval = event.recurrenceInterval,
+        count = event.recurrenceCount,
+        weekday = event.recurrenceWeekday?.let { java.time.DayOfWeek.of(it) },
+        weekOfMonth = event.recurrenceWeekOfMonth,
         until = event.until?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
         exceptions = event.exceptions.split(',')
             .mapNotNull { runCatching { LocalDate.parse(it.trim()) }.getOrNull() }
@@ -43,6 +47,10 @@ object IcsMapping {
         note = event.note,
         location = event.location,
         recurrence = event.recurrence,
+        recurrenceInterval = event.interval,
+        recurrenceCount = event.count,
+        recurrenceWeekday = event.weekday?.value,
+        recurrenceWeekOfMonth = event.weekOfMonth,
         until = event.until?.toString(),
         exceptions = event.exceptions.joinToString(",") { it.toString() }
     )
