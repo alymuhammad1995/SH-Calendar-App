@@ -44,6 +44,14 @@ class ScreensTourTest {
             InstrumentationRegistry.getInstrumentation().uiAutomation
                 .executeShellCommand("cmd statusbar collapse").close()
         }
+        // The emulator's launcher gives up under software rendering and its "isn't responding" box
+        // is a system window over the app, so it lands in the picture. Hiding the dialog was not
+        // enough; stopping the process that ANR'd takes the box down with it. Nothing here needs a
+        // home screen.
+        runCatching {
+            InstrumentationRegistry.getInstrumentation().uiAutomation
+                .executeShellCommand("am force-stop com.google.android.apps.nexuslauncher").close()
+        }
         Thread.sleep(400)
         compose.waitForIdle()
         val bitmap: Bitmap = framebufferScreenshot()
