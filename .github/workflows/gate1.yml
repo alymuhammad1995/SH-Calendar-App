@@ -193,8 +193,7 @@ jobs:
       # The emulator action can hand back a green step while tests failed inside it, so the run is
       # judged by what the tests themselves recorded, not by the step's exit code.
       - name: The gate is green only if every test passed
-        if: ${{ inputs.levels == '' || contains(format(',{0},', inputs.levels), format(',{0},', matrix.only)) }}
-        if: always()
+        if: ${{ always() && (inputs.levels == '' || contains(format(',{0},', inputs.levels), format(',{0},', matrix.only))) }}
         run: |
           python3 - <<'PY'
           import glob, sys, xml.etree.ElementTree as ET
@@ -226,8 +225,7 @@ jobs:
           PY
 
       - name: Keep the test report, the screen and the log
-        if: ${{ inputs.levels == '' || contains(format(',{0},', inputs.levels), format(',{0},', matrix.only)) }}
-        if: always()
+        if: ${{ always() && (inputs.levels == '' || contains(format(',{0},', inputs.levels), format(',{0},', matrix.only))) }}
         uses: actions/upload-artifact@v4
         with:
           name: gate1-api${{ matrix.api }}${{ matrix.screen && format('-{0}', matrix.screen) || '' }}-report
