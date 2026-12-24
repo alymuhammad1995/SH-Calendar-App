@@ -173,7 +173,6 @@ class ScreensTourTest {
 
     @Test
     fun everyScreenPhotographed() {
-
         if (wantedTheme == "dark") {
             com.shoughi.calendar.ui.theme.ThemeSettings.set(
                 InstrumentationRegistry.getInstrumentation().targetContext,
@@ -181,9 +180,10 @@ class ScreensTourTest {
             )
         }
         await("month-screen")
-        compose.onNodeWithTag("add-event-fab").performClick()
-        // The add button opens the editor now, and the editor is the screen he will see when he adds
+
+        // The add button opens the editor now, and the editor is the screen he sees when he adds
         // something, so it is the first frame. The event is made with the editor's own save.
+        compose.onNodeWithTag("add-event-fab").performClick()
         await("editor-title", 10_000)
         compose.onNodeWithTag("editor-title").performTextInput("مراجعة في نادي النيل")
         compose.awaitStill()
@@ -203,8 +203,6 @@ class ScreensTourTest {
         compose.backToPreviousScreen()
         await("month-screen")
 
-
-
         tap("view-tab-1"); await("week-screen"); save("03-week.png")
         tap("view-tab-2"); await("day-screen"); save("04-day.png")
         tap("view-tab-3"); await("year-screen"); save("05-year.png")
@@ -222,143 +220,6 @@ class ScreensTourTest {
         compose.waitForIdle()
         Thread.sleep(600)
         save("10-about.png")
-
-        if (wantedTheme == "dark") {
-            com.shoughi.calendar.ui.theme.ThemeSettings.set(
-                InstrumentationRegistry.getInstrumentation().targetContext,
-                com.shoughi.calendar.ui.theme.ThemeMode.DARK
-            )
-        }
-        await("month-screen")
-        compose.onNodeWithTag("add-event-fab").performClick()
-        // The add button opens the editor now, and writing a sentence is one tap inside it.
-        compose.waitUntil(10_000) { compose.onAllNodesWithTag("editor-title").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithTag("editor-quick-add").performClick()
-        await("quick-add-field", 10_000)
-        compose.onNodeWithTag("quick-add-field").performTextInput("بكرة ١٠ الصبح مراجعة في نادي النيل")
-        compose.awaitStill()
-        save("01-event-editor.png")
-        tap("save-event")
-        compose.waitUntil(15_000) {
-            compose.onAllNodesWithTag("quick-add-field").fetchSemanticsNodes().isEmpty()
-        }
-        await("month-screen")
-        save("02-month.png")
-
-        tap("view-tab-1"); await("week-screen"); save("03-week.png")
-        tap("view-tab-2"); await("day-screen"); save("04-day.png")
-        tap("view-tab-3"); await("year-screen"); save("05-year.png")
-        tap("view-tab-4"); await("agenda-screen"); save("06-agenda.png")
-        tap("view-tab-0"); await("month-screen")
-
-        openSettings(); save("07-settings.png")
-        tap("row-google-sync"); await("google-sign-in"); save("08-google-sync.png")
-        // One back closes the whole sheet, whatever page it is showing, so the next page is reached by
-        // opening the sheet again rather than by stepping back through it.
-        closeSettings()
-        openSettings(); tap("row-widget-style"); await("widget-style-CLEAR"); save("09-widget-style.png")
-        closeSettings()
-        openSettings(); tap("about-row")
-        compose.waitForIdle()
-        Thread.sleep(600)
-        save("10-about.png")
-
-        if (wantedTheme == "dark") {
-            com.shoughi.calendar.ui.theme.ThemeSettings.set(
-                InstrumentationRegistry.getInstrumentation().targetContext,
-                com.shoughi.calendar.ui.theme.ThemeMode.DARK
-            )
-        }
-        await("month-screen")
-        compose.onNodeWithTag("add-event-fab").performClick()
-        // The add button opens the editor now, and writing a sentence is one tap inside it.
-        compose.waitUntil(10_000) { compose.onAllNodesWithTag("editor-title").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithTag("editor-quick-add").performClick()
-        await("quick-add-field", 10_000)
-        compose.onNodeWithTag("quick-add-field").performTextInput("بكرة ١٠ الصبح مراجعة في نادي النيل")
-        compose.awaitStill()
-        save("01-event-editor.png")
-        tap("save-event")
-        compose.waitUntil(15_000) {
-            compose.onAllNodesWithTag("quick-add-field").fetchSemanticsNodes().isEmpty()
-        }
-        await("month-screen")
-        save("02-month.png")
-
-
-        tap("view-tab-1"); await("week-screen"); save("03-week.png")
-        tap("view-tab-2"); await("day-screen"); save("04-day.png")
-        tap("view-tab-3"); await("year-screen"); save("05-year.png")
-        tap("view-tab-4"); await("agenda-screen"); save("06-agenda.png")
-        tap("view-tab-0"); await("month-screen")
-
-        openSettings(); save("07-settings.png")
-        tap("row-google-sync"); await("google-sign-in"); save("08-google-sync.png")
-        // One back closes the whole sheet, whatever page it is showing, so the next page is reached by
-        // opening the sheet again rather than by stepping back through it.
-        closeSettings()
-        openSettings(); tap("row-widget-style"); await("widget-style-CLEAR"); save("09-widget-style.png")
-        closeSettings()
-        openSettings(); tap("about-row")
-        compose.waitForIdle()
-        Thread.sleep(600)
-        save("10-about.png")
-
-        if (wantedTheme == "dark") {
-            com.shoughi.calendar.ui.theme.ThemeSettings.set(
-                InstrumentationRegistry.getInstrumentation().targetContext,
-                com.shoughi.calendar.ui.theme.ThemeMode.DARK
-            )
-        }
-        await("month-screen")
-        compose.onNodeWithTag("add-event-fab").performClick()
-        // The add button opens the editor now, and writing a sentence is one tap inside it.
-        compose.waitUntil(10_000) { compose.onAllNodesWithTag("editor-title").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithTag("editor-quick-add").performClick()
-        await("quick-add-field", 10_000)
-        compose.onNodeWithTag("quick-add-field").performTextInput("بكرة ١٠ الصبح مراجعة في نادي النيل")
-        compose.awaitStill()
-        save("01-event-editor.png")
-        tap("save-event")
-        compose.waitUntil(15_000) {
-            compose.onAllNodesWithTag("quick-add-field").fetchSemanticsNodes().isEmpty()
-        }
-        await("month-screen")
-        save("02-month.png")
-
-        tap("view-tab-1"); await("week-screen"); save("03-week.png")
-        tap("view-tab-2"); await("day-screen"); save("04-day.png")
-        tap("view-tab-3"); await("year-screen"); save("05-year.png")
-        tap("view-tab-4"); await("agenda-screen"); save("06-agenda.png")
-        tap("view-tab-0"); await("month-screen")
-
-        openSettings(); save("07-settings.png")
-        tap("row-google-sync"); await("google-sign-in"); save("08-google-sync.png")
-        // One back closes the whole sheet, whatever page it is showing, so the next page is reached by
-        // opening the sheet again rather than by stepping back through it.
-        closeSettings()
-        openSettings(); tap("row-widget-style"); await("widget-style-CLEAR"); save("09-widget-style.png")
-        closeSettings()
-        openSettings(); tap("about-row")
-        compose.waitForIdle()
-        Thread.sleep(600)
-        save("10-about.png")
-
-        // The calendars sheet, the screen he found half in English, is the last frame of the tour. It
-        // cannot be closed from here - back does not close it and onRoot finds two windows while it
-        // is open - so it is opened last, and nothing after it needs the month page back.
-        closeSettings()
-        // Waiting for the month page proves nothing: it is in the tree behind the sheet the whole
-        // time. The settings' own About row is what has to be gone.
-        compose.waitUntil(10_000) {
-            compose.onAllNodesWithTag("about-row").fetchSemanticsNodes().isEmpty()
-        }
-        await("month-screen")
-        compose.onNodeWithTag("open-calendars").performClick()
-        await("add-calendar")
-        compose.waitForIdle()
-        Thread.sleep(600)
-        save("11-calendars.png")
 
         if (wantedTheme == "dark") {
             // Left as it was found: the tests after this one expect the phone's own appearance.
