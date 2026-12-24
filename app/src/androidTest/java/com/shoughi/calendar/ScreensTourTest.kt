@@ -55,6 +55,9 @@ class ScreensTourTest {
         // tour saved five different screens as the same picture, and the run was green apart from a
         // wait at the end: evidence that would have gone to him as proof of a screen it never showed.
         // Two screens in one tour are never the same picture, so this fails the tour instead.
+        if (bytes.size < 5_000) {
+            throw AssertionError("the frame saved as $name is ${bytes.size} bytes: the phone gave back nothing to photograph")
+        }
         val previous = lastFrame
         if (previous != null && previous.contentEquals(bytes)) {
             throw AssertionError(
