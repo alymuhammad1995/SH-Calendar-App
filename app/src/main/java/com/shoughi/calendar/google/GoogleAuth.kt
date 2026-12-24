@@ -39,6 +39,40 @@ object GoogleAuth {
 
     val email: String? get() = (state as? State.SignedIn)?.email
 
+    private const val PREFS = "sh-calendar-settings"
+    private const val KEY_EMAIL = "google_account_email"
+
+    /**
+     * The account he connected, remembered across launches.
+     *
+     * The token cannot be kept, but the fact that he connected an account can, and it has to be: the
+     * state lived only in memory, so the app forgot the account the moment it was closed and the row
+     * went back to "not connected" with the address gone. What is stored is the address alone; the
+     * token is asked for again when something needs it.
+     */
+    fun restore(context: android.content.Context) {
+        if (!configured) return
+        val email = context.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE)
+            .getString(KEY_EMAIL, null)
+        if (!email.isNullOrBlank()) state = State.SignedIn(email, "", 0L)
+    }
+
+    /**
+     * Asks Google for a token without showing anything, for the case where the account is remembered
+     * and consent already exists. A consent screen that turns out to be needed is dropped rather than
+     * opened behind his back: the row still says which account is connected, and the sync he asks for
+     * will ask him properly.
+     */
+    fun refreshSilently(activity: Activity) {
+        val signed = state as? State.SignedIn ?: return
+        if (token() != null) return
+        val request = AuthorizationRequest.builder().setRequestedScopes(listOf(Scope(SCOPE))).build()
+        runCatching {
+            Identity.getAuthorizationClient(activity).authorize(request)
+                .addOnSuccessListener { result -> if (!result.hasResolution()) accept(result) }
+        }
+    }
+
     val configured: Boolean get() = BuildConfig.GOOGLE_CLIENT_ID.isNotBlank()
 
     /** A token still good for a few minutes, or null. */
@@ -47,8 +81,10 @@ object GoogleAuth {
         return if (signed.expiresAt - System.currentTimeMillis() > 5 * 60_000) signed.token else null
     }
 
-    fun signOut() {
+    fun signOut(context: android.content.Context? = null) {
         state = State.SignedOut
+        context?.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE)
+            ?.edit()?.remove(KEY_EMAIL)?.apply()
     }
 
     /**
@@ -56,6 +92,7 @@ object GoogleAuth {
      * caller has to show; [onNeedsResolution] is how that intent reaches a launcher in the screen.
      */
     fun signIn(activity: Activity, onNeedsResolution: (android.content.IntentSender) -> Unit) {
+        appContext = activity.applicationContext
         if (!configured) {
             state = State.Failed("no client id in this build")
             return
@@ -90,12 +127,21 @@ object GoogleAuth {
             .onFailure { error -> state = State.Failed(reasonOf(error)) }
     }
 
+    private var appContext: android.content.Context? = null
+
+    /** Remembers the address of the account that just connected, so a restart still knows it. */
+    private fun remember(email: String) {
+        appContext?.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE)
+            ?.edit()?.putString(KEY_EMAIL, email)?.apply()
+    }
+
     private fun accept(result: AuthorizationResult) {
         val token = result.accessToken ?: run {
             state = State.Failed("no token")
             return
         }
         val email = result.toGoogleSignInAccount()?.email ?: "Google"
+        remember(email)
         state = State.SignedIn(
             email = email,
             token = token,

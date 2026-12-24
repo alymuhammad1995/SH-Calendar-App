@@ -103,6 +103,7 @@
     <string name="reminder_min_30">٣٠ دقيقة</string>
     <string name="reminder_minutes_many">%1$s دقيقة</string>
     <string name="occasions_calendar">المناسبات الهجرية</string>
+    <string name="occasions_national">المناسبات الوطنية</string>
     <string name="delete_confirm">حذف هذا الموعد؟</string>
     <string name="delete_repeating_question">هذا الموعد فقط، أم من هنا لآخر التكرار، أم كل التكرار؟</string>
     <string name="delete">حذف</string>

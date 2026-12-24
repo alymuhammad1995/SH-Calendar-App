@@ -3,6 +3,7 @@ package com.shoughi.calendar.data
 import android.content.Context
 import com.shoughi.calendar.domain.CalendarPalette
 import com.shoughi.calendar.domain.HijriOccasions
+import com.shoughi.calendar.domain.NationalOccasions
 
 /**
  * The calendars a fresh install starts with.
@@ -20,6 +21,17 @@ object CalendarSeed {
                 CalendarEntity(
                     name = CalendarNaming.defaultName(context, 0),
                     colorArgb = CalendarPalette.DEFAULT_COLOR_ARGB
+                )
+            )
+        }
+        // The national set is its own row, so he can keep the religious ones and hide these, or the
+        // other way round. Same rule: seeded once, and a row he turned off stays off.
+        if (dao.all().none { it.name == NationalOccasions.CALENDAR_NAME }) {
+            dao.insert(
+                CalendarEntity(
+                    name = NationalOccasions.CALENDAR_NAME,
+                    colorArgb = CalendarPalette.colorFor(1),
+                    defaultReminderMinutes = null
                 )
             )
         }

@@ -83,6 +83,34 @@ internal fun hijriOccasionEvents(
 }
 
 /**
+ * The national occasions as events on the grid, on their own calendar row.
+ *
+ * They are computed from the Gregorian day, so they need no year table and no sighting adjustment:
+ * the twenty-fifth of January is the twenty-fifth of January.
+ */
+internal fun nationalOccasionEvents(
+    rangeStart: LocalDate,
+    rangeEnd: LocalDate,
+    row: CalendarInfo?,
+    arabic: Boolean
+): List<CalendarEvent> {
+    if (row == null || !row.visible) return emptyList()
+    return com.shoughi.calendar.domain.NationalOccasions
+        .between(rangeStart, rangeEnd)
+        .mapIndexed { index, (occasion, date) ->
+            CalendarEvent(
+                // A thousand below the Hijri ids, so the two sets can never collide.
+                id = -(1000L + index),
+                title = occasion.name(arabic),
+                start = date.atStartOfDay(),
+                allDay = true,
+                reminders = emptyList(),
+                calendarId = row.id
+            )
+        }
+}
+
+/**
  * Deleting an event asks once, and a repeating event asks which ones. The choices are stacked rather
  * than put in one row: three buttons in a row put the third one off the edge of a 320dp phone, and in
  * English their labels are longer still.
@@ -203,8 +231,13 @@ fun CalendarScreen(
         val row = calendars.firstOrNull { it.name == com.shoughi.calendar.domain.HijriOccasions.CALENDAR_NAME }
         hijriOccasionEvents(rangeStart, rangeEnd, row, arabic, viewModel.hijriAdjustment)
     }
-    val eventsWithOccasions = remember(visibleEvents, occasionEvents) {
-        visibleEvents + occasionEvents.filter { occasion ->
+    val nationalEvents = remember(rangeStart, rangeEnd, calendars, arabic) {
+        val row = calendars.firstOrNull { it.name == com.shoughi.calendar.domain.NationalOccasions.CALENDAR_NAME }
+        nationalOccasionEvents(rangeStart, rangeEnd, row, arabic)
+    }
+    val eventsWithOccasions = remember(visibleEvents, occasionEvents, nationalEvents) {
+        val computed = occasionEvents + nationalEvents
+        visibleEvents + computed.filter { occasion ->
             visibleEvents.none { it.start.toLocalDate() == occasion.start.toLocalDate() && it.title == occasion.title }
         }
     }

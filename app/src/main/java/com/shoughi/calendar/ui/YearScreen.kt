@@ -61,7 +61,9 @@ object YearMetrics {
     // padding given back to the columns, every number stands on its own.
     val digitSize = 10.sp
     val digitLineHeight = 11.5.sp
-    val cellHeight = 21.dp
+    val cellHeight = 30.dp
+    val hijriDigitSize = 7.sp
+    val hijriDigitLineHeight = 8.sp
     val todayCircleSize = 15.dp
     val weekdayLetterSize = 8.sp
     val weekdayLetterLineHeight = 10.sp
@@ -101,6 +103,22 @@ fun YearScreenContent(
         }
     } else ""
 
+    // Every Hijri day the page can draw, worked out once: three hundred and seventy conversions on
+    // every recomposition would be felt as a hitch when the page opens, and this page is the one he
+    // said must not hitch.
+    val hijriDays: Map<LocalDate, Int> = androidx.compose.runtime.remember(year, hijriAdjustment) {
+        val first = LocalDate.of(year, 1, 1).minusDays(7)
+        val last = LocalDate.of(year, 12, 31).plusDays(7)
+        buildMap {
+            var day = first
+            while (!day.isAfter(last)) {
+                runCatching { HijriConverter.fromGregorian(day, hijriAdjustment).day }
+                    .getOrNull()?.let { put(day, it) }
+                day = day.plusDays(1)
+            }
+        }
+    }
+
     Column(modifier = modifier.fillMaxSize().testTag("year-screen")) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
@@ -131,10 +149,12 @@ fun YearScreenContent(
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = stringResource(R.string.year_next))
             }
         }
+        // The four rows share the page instead of stacking at their natural height and leaving a
+        // band under December. Each row takes a quarter and centres its own cards, so a five-week
+        // month stays the height it was drawn at and the extra space goes between the rows.
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 2.dp)
         ) {
             val hijriPrimary = primaryCalendar == PrimaryCalendar.HIJRI
@@ -180,8 +200,8 @@ fun YearScreenContent(
                 // six-week neighbour left a band of ruled but empty cells under its last row, which
                 // read as a table that had been cut off.
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
-                    verticalAlignment = Alignment.Top
+                    modifier = Modifier.fillMaxWidth().weight(1f).padding(vertical = 3.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     row.forEach { spec ->
                         MiniMonth(
@@ -190,6 +210,7 @@ fun YearScreenContent(
                             eventsByDate = eventsByDate,
                             today = today,
                             arabic = arabic,
+                            hijriDays = hijriDays,
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -224,6 +245,7 @@ private fun MiniMonth(
     eventsByDate: Map<LocalDate, List<CalendarEvent>>,
     today: LocalDate,
     arabic: Boolean,
+    hijriDays: Map<LocalDate, Int>,
     modifier: Modifier = Modifier
 ) {
     val cells = spec.cells
@@ -310,6 +332,7 @@ private fun MiniMonth(
                             date = date,
                             inMonth = spec.inMonth(date),
                             number = spec.number(date),
+                            hijriDay = hijriDays[date],
                             eventCount = eventsByDate[date]?.size ?: 0,
                             isToday = date == today,
                             arabic = arabic
@@ -326,6 +349,7 @@ private fun RowScope.DayCell(
     date: LocalDate,
     inMonth: Boolean,
     number: Int,
+    hijriDay: Int?,
     eventCount: Int,
     isToday: Boolean,
     arabic: Boolean
@@ -355,6 +379,21 @@ private fun RowScope.DayCell(
                             MaterialTheme.colorScheme.onPrimary
                         } else {
                             MaterialTheme.colorScheme.onSurface
+                        },
+                        maxLines = 1
+                    )
+                }
+                // The Hijri day under the Gregorian one, the way the month page reads, so the year
+                // page is not the one screen where the Hijri date is missing.
+                if (hijriDay != null) {
+                    Text(
+                        text = DateNames.digits(hijriDay, arabic),
+                        fontSize = YearMetrics.hijriDigitSize,
+                        lineHeight = YearMetrics.hijriDigitLineHeight,
+                        color = if (isToday) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
                         },
                         maxLines = 1
                     )

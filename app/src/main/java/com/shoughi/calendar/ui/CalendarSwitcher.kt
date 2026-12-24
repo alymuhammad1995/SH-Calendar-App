@@ -65,10 +65,12 @@ fun CalendarSwitcher(
                 Text(
                     // The occasions calendar is stored under its Arabic name, which is the row's
                     // identity; what it says on screen follows the app's language.
-                    text = if (calendar.name == com.shoughi.calendar.domain.HijriOccasions.CALENDAR_NAME) {
-                        androidx.compose.ui.res.stringResource(com.shoughi.calendar.R.string.occasions_calendar)
-                    } else {
-                        calendar.name
+                    text = when (calendar.name) {
+                        com.shoughi.calendar.domain.HijriOccasions.CALENDAR_NAME ->
+                            androidx.compose.ui.res.stringResource(com.shoughi.calendar.R.string.occasions_calendar)
+                        com.shoughi.calendar.domain.NationalOccasions.CALENDAR_NAME ->
+                            androidx.compose.ui.res.stringResource(com.shoughi.calendar.R.string.occasions_national)
+                        else -> calendar.name
                     },
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.bodyLarge,

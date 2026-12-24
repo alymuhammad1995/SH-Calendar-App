@@ -387,7 +387,7 @@ fun SettingsSheet(
                             label = stringResource(R.string.google_sign_out),
                             tag = "google-sign-out",
                             divider = true,
-                            onClick = { com.shoughi.calendar.google.GoogleAuth.signOut() }
+                            onClick = { com.shoughi.calendar.google.GoogleAuth.signOut(settingsContext) }
                         )
                     }
                     else -> SettingsRow(

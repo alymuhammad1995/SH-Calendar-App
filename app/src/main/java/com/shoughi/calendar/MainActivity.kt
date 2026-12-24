@@ -21,6 +21,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        com.shoughi.calendar.google.GoogleAuth.refreshSilently(this)
         // The launcher icon follows the date, and the switch may only happen while none of our
         // screens is open: this records the right icon and applies it once he leaves.
         IconSwitcher.screenStarted()
@@ -36,6 +37,9 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         LanguageSetting.load(this)
+        // The account he connected is remembered; the token is asked for again silently, so the row
+        // keeps saying which account it is instead of falling back to "not connected".
+        com.shoughi.calendar.google.GoogleAuth.restore(this)
         DigitsSetting.apply(this)
         FontSetting.load(this)
         setContent {
@@ -61,8 +65,16 @@ class MainActivity : ComponentActivity() {
                             java.util.Locale.forLanguageTag(language.tag)
                         )
                     }
+                    // The context alone was not enough. Compose reads `stringResource` through its
+                    // own LocalResources, which is filled from the window's configuration, so on a
+                    // phone whose system language is English every string in the app came back
+                    // English while the dates - which take the flag, not the resources - stayed
+                    // Arabic. The configuration and the resources are handed over here too, so the
+                    // app's own language is the only language in play, on any phone.
                     androidx.compose.runtime.CompositionLocalProvider(
                         androidx.compose.ui.platform.LocalContext provides localized,
+                        androidx.compose.ui.platform.LocalConfiguration provides localized.resources.configuration,
+                        androidx.compose.ui.platform.LocalResources provides localized.resources,
                         androidx.compose.ui.platform.LocalLayoutDirection provides
                             if (arabic) androidx.compose.ui.unit.LayoutDirection.Rtl
                             else androidx.compose.ui.unit.LayoutDirection.Ltr

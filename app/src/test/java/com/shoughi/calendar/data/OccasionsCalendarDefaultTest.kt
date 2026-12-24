@@ -49,7 +49,17 @@ class OccasionsCalendarDefaultTest {
         assertNotNull("the occasions need a row in the calendar list", row)
         assertTrue("the occasions have to ship switched on", row!!.visible)
         assertNull("an all day occasion would ring at midnight", row.defaultReminderMinutes)
-        assertEquals("a fresh install gets the default calendar too", 2, runBlocking { dao.all() }.size)
+        assertEquals(
+            "a fresh install gets the default calendar, the religious occasions and the national ones",
+            3,
+            runBlocking { dao.all() }.size
+        )
+        val national = runBlocking { dao.all() }.firstOrNull {
+            it.name == com.shoughi.calendar.domain.NationalOccasions.CALENDAR_NAME
+        }
+        assertNotNull("the national occasions need a row of their own", national)
+        assertTrue("the national occasions ship switched on", national!!.visible)
+        assertNull("an all day occasion would ring at midnight", national.defaultReminderMinutes)
     }
 
     @Test
