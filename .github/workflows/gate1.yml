@@ -153,8 +153,9 @@ jobs:
             # finishes, and with them the app's data folder - so by the time the evidence step ran,
             # `run-as` answered "unknown package" and every picture was lost. The captures have to
             # outlive the suite that took them.
-            ./gradlew :app:connectedDebugAndroidTest --no-daemon \
-              -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true || STATUS=$?
+            # One line, no continuation: the action runs each line as its own `sh -c`, so a trailing
+            # backslash was handed to gradle as a task named "\".
+            ./gradlew :app:connectedDebugAndroidTest --no-daemon -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true || STATUS=$?
             # When something fails, what the phone was showing and what it logged is the evidence.
             adb exec-out screencap -p > app/build/gate1/screen.png 2>/dev/null || true
             adb logcat -d > app/build/gate1/logcat.txt 2>/dev/null || true
