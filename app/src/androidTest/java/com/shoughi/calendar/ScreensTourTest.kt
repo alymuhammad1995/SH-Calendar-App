@@ -60,17 +60,31 @@ class ScreensTourTest {
         // with a sheet over them. The framebuffer carries whatever else the system is drawing, and on
         // this emulator that has been the launcher's "isn't responding" box across the middle of the
         // year page. The app's window cannot contain that box.
-        val bitmap: Bitmap = runCatching {
+        // The emulator's framebuffer sometimes hands back the frame before it. Retried here rather
+        // than accepted: a screen that has just been drawn looks different from the last one, so a
+        // repeat means the capture was stale, not that nothing changed. If it never changes, the
+        // guard below fails the tour instead of saving a picture of the wrong screen.
+        fun grab(): ByteArray {
+            val bmp = runCatching {
             val roots = compose.onAllNodes(androidx.compose.ui.test.isRoot()).fetchSemanticsNodes()
             if (roots.size == 1) {
                 compose.onRoot().captureToImage().asAndroidBitmap()
             } else {
                 framebufferScreenshot()
             }
-        }.getOrElse { framebufferScreenshot() }
-        val bytes = java.io.ByteArrayOutputStream().use { out ->
-            bitmap.compress(Bitmap.CompressFormat.PNG, 80, out)
-            out.toByteArray()
+            }.getOrElse { framebufferScreenshot() }
+            return java.io.ByteArrayOutputStream().use { out ->
+                bmp.compress(Bitmap.CompressFormat.PNG, 80, out)
+                out.toByteArray()
+            }
+        }
+        var bytes = grab()
+        repeat(8) {
+            if (lastFrame != null && lastFrame!!.contentEquals(bytes)) {
+                Thread.sleep(250)
+                compose.waitForIdle()
+                bytes = grab()
+            }
         }
         // The emulator's framebuffer sometimes hands back the frame before it. When that happened the
         // tour saved five different screens as the same picture, and the run was green apart from a
