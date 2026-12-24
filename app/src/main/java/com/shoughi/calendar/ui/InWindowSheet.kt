@@ -78,7 +78,7 @@ fun InWindowSheet(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 22.dp),
+                        .padding(top = 22.dp, bottom = 22.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Box(
