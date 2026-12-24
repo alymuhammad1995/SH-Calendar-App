@@ -197,8 +197,14 @@ internal fun EventEditorSheet(
                     minute = startMinute,
                     arabic = arabic,
                     tag = "editor-start",
-                    onHour = { startHour = (startHour + it + 24) % 24 },
-                    onMinute = { startMinute = (startMinute + it * 5 + 60) % 60 }
+                    // Five minutes a tap: a whole hour a tap was two taps for a small change, and the
+                    // four arrows in a row read as two unrelated controls.
+                    onStep = { step ->
+                        val moved = LocalDateTime.of(day, LocalTime.of(startHour, startMinute))
+                            .plusMinutes(step.toLong())
+                        startHour = moved.hour
+                        startMinute = moved.minute
+                    }
                 )
                 ClockRow(
                     label = stringResource(R.string.editor_ends),
@@ -206,8 +212,7 @@ internal fun EventEditorSheet(
                     minute = end.minute,
                     arabic = arabic,
                     tag = "editor-end",
-                    onHour = { durationMinutes = shiftedDuration(start, durationMinutes, it * 60) },
-                    onMinute = { durationMinutes = shiftedDuration(start, durationMinutes, it * 5) }
+                    onStep = { step -> durationMinutes = shiftedDuration(start, durationMinutes, step) }
                 )
             }
 
@@ -331,7 +336,9 @@ internal fun EventEditorSheet(
                 singleLine = true,
                 textStyle = MaterialTheme.typography.bodyMedium
             )
-            Spacer(Modifier.height(8.dp))
+            // The last chip row was being cut in half by the sheet's edge; the scroll now ends below
+            // it rather than through it.
+            Spacer(Modifier.height(20.dp))
         }
 
         Row(
@@ -417,8 +424,7 @@ private fun ClockRow(
     minute: Int,
     arabic: Boolean,
     tag: String,
-    onHour: (Int) -> Unit,
-    onMinute: (Int) -> Unit
+    onStep: (Int) -> Unit
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
@@ -430,7 +436,7 @@ private fun ClockRow(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f)
         )
-        IconButton(onClick = { onHour(-1) }, modifier = Modifier.testTag("$tag-hour-down")) {
+        IconButton(onClick = { onStep(-5) }, modifier = Modifier.testTag("$tag-down")) {
             Text("−", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Text(
@@ -439,14 +445,8 @@ private fun ClockRow(
             fontWeight = FontWeight.Bold,
             modifier = Modifier.testTag("$tag-time")
         )
-        IconButton(onClick = { onHour(1) }, modifier = Modifier.testTag("$tag-hour-up")) {
+        IconButton(onClick = { onStep(5) }, modifier = Modifier.testTag("$tag-up")) {
             Text("+", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        IconButton(onClick = { onMinute(-1) }, modifier = Modifier.testTag("$tag-minute-down")) {
-            Text("‹", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        IconButton(onClick = { onMinute(1) }, modifier = Modifier.testTag("$tag-minute-up")) {
-            Text("›", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

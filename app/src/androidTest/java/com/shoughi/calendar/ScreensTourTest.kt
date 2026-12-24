@@ -189,9 +189,8 @@ class ScreensTourTest {
         compose.onNodeWithTag("editor-title").performTextInput("مراجعة في نادي النيل")
         // The keyboard covers the lower half of the editor, and a frame of half a screen is not a
         // picture of the screen. ESC puts it away without closing the sheet; back would close it.
-        InstrumentationRegistry.getInstrumentation().uiAutomation
-            .executeShellCommand("input keyevent 111").close()
-        Thread.sleep(400)
+        androidx.test.espresso.Espresso.closeSoftKeyboard()
+        Thread.sleep(500)
         // The editor has its own save row, and settling is measured on a node that is really there.
         compose.awaitStill("editor-save")
         save("01-event-editor.png")
