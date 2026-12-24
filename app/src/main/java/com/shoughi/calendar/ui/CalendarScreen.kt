@@ -190,10 +190,10 @@ internal fun DeleteEventDialog(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 /** Which sheet is showing: one at a time, chosen rather than stacked. */
 private enum class CalendarSheet { NONE, EDITOR, QUICK }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CalendarScreen(
     viewModel: MonthViewModel = viewModel(),
