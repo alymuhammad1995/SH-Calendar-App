@@ -197,7 +197,17 @@ class ScreensTourTest {
             compose.onAllNodesWithTag("row-theme").fetchSemanticsNodes().isEmpty()
         }
         await("month-screen")
-        compose.onNodeWithTag("open-calendars").performClick()
+        // The sheet's window is still finishing as its rows go, and the first tap after it was eaten.
+        // The tap is tried until the sheet it opens is actually there.
+        Thread.sleep(800)
+        var opened = false
+        repeat(3) {
+            if (!opened) {
+                compose.onNodeWithTag("open-calendars").performClick()
+                Thread.sleep(700)
+                opened = compose.onAllNodesWithTag("add-calendar").fetchSemanticsNodes().isNotEmpty()
+            }
+        }
         await("add-calendar")
         compose.waitForIdle()
         Thread.sleep(600)
