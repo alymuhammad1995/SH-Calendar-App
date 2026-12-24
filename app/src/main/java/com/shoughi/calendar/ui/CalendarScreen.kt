@@ -191,6 +191,9 @@ internal fun DeleteEventDialog(
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
+/** Which sheet is showing: one at a time, chosen rather than stacked. */
+private enum class CalendarSheet { NONE, EDITOR, QUICK }
+
 @Composable
 fun CalendarScreen(
     viewModel: MonthViewModel = viewModel(),
@@ -216,10 +219,11 @@ fun CalendarScreen(
         }
     }
     var mode by rememberSaveable { mutableIntStateOf(0) }
-    var showSheet by remember { mutableStateOf(false) }
+    // One sheet at a time, chosen rather than stacked: two sheets in the same screen are two
+    // windows, and handing over from one to the other left the second invisible.
+    var sheet by remember { mutableStateOf(CalendarSheet.NONE) }
     // The editor is the way an event is made and the way it is changed: null means a new one, an id
     // means that event, filled in.
-    var editorOpen by remember { mutableStateOf(false) }
     var editorFor by remember { mutableStateOf<Long?>(null) }
 
     // ---- the update check -------------------------------------------------------------------
@@ -340,7 +344,7 @@ fun CalendarScreen(
             // not select a day. Every other view keeps it.
             if (mode != 3) {
                 FloatingActionButton(
-                    onClick = { editorFor = null; editorOpen = true },
+                    onClick = { editorFor = null; sheet = CalendarSheet.EDITOR },
                     containerColor = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.testTag("add-event-fab")
                 ) {
@@ -373,7 +377,7 @@ fun CalendarScreen(
             onNext = viewModel::nextMonth,
             onToday = viewModel::goToToday,
             onSelect = { viewModel.select(it) },
-            onEventClick = { id, _ -> editorFor = id; editorOpen = true },
+            onEventClick = { id, _ -> editorFor = id; sheet = CalendarSheet.EDITOR },
             onEventTimeChanged = { id, start, duration -> viewModel.changeEventTime(id, start, duration) },
             onSelectDay = { viewModel.select(it); mode = 2 },
             onPreviousWeek = { viewModel.shiftWeek(-1) },
@@ -384,7 +388,7 @@ fun CalendarScreen(
             onPreviousYear = { viewModel.shiftYear(-1) },
             onNextYear = { viewModel.shiftYear(1) },
             onSelectMonth = { viewModel.select(it.atDay(1)); mode = 0 },
-            onAdd = { showSheet = true },
+            onAdd = { editorFor = null; sheet = CalendarSheet.EDITOR },
             modifier = Modifier.padding(padding)
         )
     }
@@ -520,122 +524,73 @@ fun CalendarScreen(
         }
     }
 
-    if (editorOpen) {
-        val editing = editorFor?.let { id -> events.firstOrNull { it.id == id } }
+    if (sheet != CalendarSheet.NONE) {
         ModalBottomSheet(
-            onDismissRequest = { editorOpen = false },
+            onDismissRequest = { sheet = CalendarSheet.NONE },
             sheetState = sheetState,
             containerColor = MaterialTheme.colorScheme.surface
         ) {
-            EventEditorSheet(
-                arabic = arabic,
-                calendars = calendarInfos,
-                initial = editing,
-                startDate = selected,
-                primaryCalendar = viewModel.primaryCalendar,
-                hijriAdjustment = viewModel.hijriAdjustment,
-                firstDayOfWeek = viewModel.firstDayOfWeek,
-                onSave = { id, draft ->
-                    viewModel.saveEvent(
-                        id = id,
-                        title = draft.title,
-                        start = draft.start,
-                        durationMinutes = draft.durationMinutes,
-                        allDay = draft.allDay,
-                        calendarId = draft.calendarId,
-                        recurrence = draft.recurrence,
-                        recurrenceBasis = draft.recurrenceBasis,
-                        reminders = draft.reminders,
-                        location = draft.location,
-                        note = draft.note,
-                        url = draft.url
+            when (sheet) {
+                CalendarSheet.EDITOR -> {
+                    val editing = editorFor?.let { id -> events.firstOrNull { it.id == id } }
+                    EventEditorSheet(
+                        arabic = arabic,
+                        calendars = calendarInfos,
+                        initial = editing,
+                        startDate = selected,
+                        primaryCalendar = viewModel.primaryCalendar,
+                        hijriAdjustment = viewModel.hijriAdjustment,
+                        firstDayOfWeek = viewModel.firstDayOfWeek,
+                        onSave = { id, draft ->
+                            viewModel.saveEvent(
+                                id = id,
+                                title = draft.title,
+                                start = draft.start,
+                                durationMinutes = draft.durationMinutes,
+                                allDay = draft.allDay,
+                                calendarId = draft.calendarId,
+                                recurrence = draft.recurrence,
+                                recurrenceBasis = draft.recurrenceBasis,
+                                reminders = draft.reminders,
+                                location = draft.location,
+                                note = draft.note,
+                                url = draft.url
+                            )
+                            sheet = CalendarSheet.NONE
+                        },
+                        onDelete = editing?.let { event ->
+                            {
+                                // A repeating event asks which occurrences he means; a single one goes.
+                                if (event.recurrence != com.shoughi.calendar.domain.Recurrence.NONE) {
+                                    pendingDelete = event.id to selected
+                                } else {
+                                    viewModel.deleteSeries(event.id)
+                                }
+                                sheet = CalendarSheet.NONE
+                            }
+                        },
+                        // The same sheet, showing the sentence box: no second window to get lost behind.
+                        onQuickAdd = { editorFor = null; sheet = CalendarSheet.QUICK },
+                        onCancel = { sheet = CalendarSheet.NONE }
                     )
-                    scope.launch { sheetState.hide() }.invokeOnCompletion { editorOpen = false }
-                },
-                onDelete = editing?.let { event ->
-                    {
-                        // A repeating event asks which occurrences he means; a single one just goes.
-                        if (event.recurrence != com.shoughi.calendar.domain.Recurrence.NONE) {
-                            pendingDelete = event.id to selected
-                        } else {
-                            viewModel.deleteSeries(event.id)
-                        }
-                        editorOpen = false
-                    }
-                },
-                // The editor's window has to be gone before the sentence box opens: opened together,
-                // the second sheet sat behind the first one's window and nothing on it could be
-                // tapped.
-                onQuickAdd = {
-                    scope.launch { sheetState.hide() }.invokeOnCompletion {
-                        editorOpen = false
-                        showSheet = true
-                    }
-                },
-                onCancel = { editorOpen = false }
-            )
-        }
-    }
-
-    if (updateOpen) {
-        UpdateDialog(
-            version = updateRelease?.version.orEmpty(),
-            progress = updateProgress,
-            notice = updateNotice,
-            onUpdateNow = {
-                val release = updateRelease
-                if (release != null) {
-                    if (com.shoughi.calendar.data.UpdateInstaller.needsInstallPermission(context)) {
-                        // The permission lives in the phone's settings; the download starts the
-                        // moment he comes back with it on.
-                        updateNotice = context.getString(R.string.update_permission)
-                        runCatching { context.startActivity(com.shoughi.calendar.data.UpdateInstaller.permissionIntent(context)) }
-                    } else {
-                        scope.launch {
-                            updateProgress = 0
-                            val file = com.shoughi.calendar.data.UpdateChecker.download(context, release) { percent ->
-                                updateProgress = percent
-                            }
-                            updateProgress = null
-                            if (file != null && com.shoughi.calendar.data.UpdateInstaller.install(context, file)) {
-                                updateOpen = false
-                            } else {
-                                updateNotice = context.getString(R.string.update_failed)
-                            }
-                        }
-                    }
                 }
-            },
-            onLater = { updateOpen = false }
-        )
-    }
-
-    if (showSheet) {
-        // Its own state, not the editor's: the editor hides its sheet on the way to this one, and a
-        // sheet opened on an already-hidden state opens invisible.
-        val quickState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        ModalBottomSheet(
-            onDismissRequest = { showSheet = false },
-            sheetState = quickState,
-            containerColor = MaterialTheme.colorScheme.surface
-        ) {
-            QuickAddSheet(
-                arabic = arabic,
-                primaryCalendar = viewModel.primaryCalendar,
-                hijriAdjustment = viewModel.hijriAdjustment,
-                firstDayOfWeek = viewModel.firstDayOfWeek,
-                onSave = { text, recurrence, reminders, location, note, basis, pickedDate, colorArgb ->
-                    val ok = viewModel.addQuickEvent(
-                        text, recurrence, reminders, location = location, note = note,
-                        recurrenceBasis = basis, pickedDate = pickedDate, colorArgb = colorArgb
-                    )
-                    if (ok) {
-                        scope.launch { quickState.hide() }.invokeOnCompletion { showSheet = false }
-                    }
-                    ok
-                },
-                onCancel = { showSheet = false }
-            )
+                CalendarSheet.QUICK -> QuickAddSheet(
+                    arabic = arabic,
+                    primaryCalendar = viewModel.primaryCalendar,
+                    hijriAdjustment = viewModel.hijriAdjustment,
+                    firstDayOfWeek = viewModel.firstDayOfWeek,
+                    onSave = { text, recurrence, reminders, location, note, basis, pickedDate, colorArgb ->
+                        val ok = viewModel.addQuickEvent(
+                            text, recurrence, reminders, location = location, note = note,
+                            recurrenceBasis = basis, pickedDate = pickedDate, colorArgb = colorArgb
+                        )
+                        if (ok) sheet = CalendarSheet.NONE
+                        ok
+                    },
+                    onCancel = { sheet = CalendarSheet.NONE }
+                )
+                CalendarSheet.NONE -> Unit
+            }
         }
     }
 }
