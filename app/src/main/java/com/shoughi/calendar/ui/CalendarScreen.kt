@@ -611,9 +611,12 @@ fun CalendarScreen(
     }
 
     if (showSheet) {
+        // Its own state, not the editor's: the editor hides its sheet on the way to this one, and a
+        // sheet opened on an already-hidden state opens invisible.
+        val quickState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         ModalBottomSheet(
             onDismissRequest = { showSheet = false },
-            sheetState = sheetState,
+            sheetState = quickState,
             containerColor = MaterialTheme.colorScheme.surface
         ) {
             QuickAddSheet(
@@ -627,7 +630,7 @@ fun CalendarScreen(
                         recurrenceBasis = basis, pickedDate = pickedDate, colorArgb = colorArgb
                     )
                     if (ok) {
-                        scope.launch { sheetState.hide() }.invokeOnCompletion { showSheet = false }
+                        scope.launch { quickState.hide() }.invokeOnCompletion { showSheet = false }
                     }
                     ok
                 },
