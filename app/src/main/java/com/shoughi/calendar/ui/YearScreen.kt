@@ -27,6 +27,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -161,40 +162,48 @@ fun YearScreenContent(
             val hijriYear = hijriYearAnchor
                 ?: runCatching { HijriConverter.fromGregorian(LocalDate.of(year, 6, 15), hijriAdjustment).year }
                     .getOrDefault(1448)
-            val months: List<MiniMonthSpec> = if (hijriPrimary) {
-                (1..12).map { hijriMonth ->
-                    val first = HijriConverter.toGregorian(HijriDate(hijriYear, hijriMonth, 1), hijriAdjustment)
-                    val length = CalendarMath.hijriMonthLength(hijriYear, hijriMonth)
-                    val lastMonth = HijriConverter.toGregorian(HijriDate(hijriYear, hijriMonth, length), hijriAdjustment).month
-                    MiniMonthSpec(
-                        label = DateNames.hijriMonth(hijriMonth, arabic),
-                        cells = CalendarMath.hijriMonthGrid(hijriYear, hijriMonth, firstDayOfWeek, hijriAdjustment),
-                        inMonth = { date ->
-                            HijriConverter.fromGregorian(date, hijriAdjustment).let {
-                                it.year == hijriYear && it.month == hijriMonth
-                            }
-                        },
-                        number = { date -> HijriConverter.fromGregorian(date, hijriAdjustment).day },
-                        tag = "year-month-hijri-$hijriMonth",
-                        onSelect = { onSelectMonth(YearMonth.from(first)) },
-                        gregorianSpan = DateNames.gregorianMonth(first.month, arabic) + " – " +
-                            DateNames.gregorianMonth(lastMonth, arabic)
-                    )
-                }
-            } else {
-                (1..12).map { monthNumber ->
-                    val month = YearMonth.of(year, monthNumber)
-                    MiniMonthSpec(
-                        label = DateNames.gregorianMonth(month.month, arabic),
-                        cells = CalendarMath.monthGrid(month, firstDayOfWeek),
-                        inMonth = { date -> YearMonth.from(date) == month },
-                        number = { date -> date.dayOfMonth },
-                        tag = "year-month-$monthNumber",
-                        onSelect = { onSelectMonth(month) },
-                        gregorianSpan = null
-                    )
+            // Built once per year, not once per recomposition: twelve month grids and their
+            // cells were being rebuilt every time the page redrew, including while a sheet was
+            // sliding over it.
+            val months: List<MiniMonthSpec> = remember(
+                year, hijriPrimary, hijriYear, firstDayOfWeek, arabic, hijriAdjustment
+            ) {
+    if (hijriPrimary) {
+                    (1..12).map { hijriMonth ->
+                        val first = HijriConverter.toGregorian(HijriDate(hijriYear, hijriMonth, 1), hijriAdjustment)
+                        val length = CalendarMath.hijriMonthLength(hijriYear, hijriMonth)
+                        val lastMonth = HijriConverter.toGregorian(HijriDate(hijriYear, hijriMonth, length), hijriAdjustment).month
+                        MiniMonthSpec(
+                            label = DateNames.hijriMonth(hijriMonth, arabic),
+                            cells = CalendarMath.hijriMonthGrid(hijriYear, hijriMonth, firstDayOfWeek, hijriAdjustment),
+                            inMonth = { date ->
+                                HijriConverter.fromGregorian(date, hijriAdjustment).let {
+                                    it.year == hijriYear && it.month == hijriMonth
+                                }
+                            },
+                            number = { date -> HijriConverter.fromGregorian(date, hijriAdjustment).day },
+                            tag = "year-month-hijri-$hijriMonth",
+                            onSelect = { onSelectMonth(YearMonth.from(first)) },
+                            gregorianSpan = DateNames.gregorianMonth(first.month, arabic) + " – " +
+                                DateNames.gregorianMonth(lastMonth, arabic)
+                        )
+                    }
+                } else {
+                    (1..12).map { monthNumber ->
+                        val month = YearMonth.of(year, monthNumber)
+                        MiniMonthSpec(
+                            label = DateNames.gregorianMonth(month.month, arabic),
+                            cells = CalendarMath.monthGrid(month, firstDayOfWeek),
+                            inMonth = { date -> YearMonth.from(date) == month },
+                            number = { date -> date.dayOfMonth },
+                            tag = "year-month-$monthNumber",
+                            onSelect = { onSelectMonth(month) },
+                            gregorianSpan = null
+                        )
+                    }
                 }
             }
+
             months.chunked(YearMetrics.COLUMNS).forEach { row ->
                 // Each block is exactly as tall as its own weeks. Stretching a five-week month to a
                 // six-week neighbour left a band of ruled but empty cells under its last row, which
