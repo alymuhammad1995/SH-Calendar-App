@@ -371,16 +371,15 @@ fun CalendarScreen(
         ) { uri -> if (uri != null) viewModel.importIcs(context, uri) }
     } else null
 
-    // Settings is drawn in the app's own window, not in a sheet window of its own.
-    //
-    // It is the tallest sheet in the app and the one that kept disappearing: on an emulator whose
-    // keyboard service died, this sheet's window was added and its content began composing, and then
-    // it was never laid out for the whole thirty-second wait while the app sat idle. Full height is
-    // also what it wants to be - it carries the theme, the week start, the month display and the
-    // backup, and at half height its last rows were laid out past the window with nothing to scroll
-    // them into view. So it is drawn in the window the calendar already uses, in the same shape.
     if (showSettings) {
-        InWindowSheet(onDismissRequest = { showSettings = false }) {
+        ModalBottomSheet(
+            onDismissRequest = { showSettings = false },
+            // Full height: the sheet carries the theme, the week start, the month display and the
+            // backup, and at half height its last rows were laid out past the window with nothing to
+            // scroll them into view - a setting you could see the top of and never reach.
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = MaterialTheme.colorScheme.surface
+        ) {
             SettingsSheet(
                 mode = ThemeSettings.mode,
                 onPick = { picked -> ThemeSettings.set(context, picked) },
