@@ -178,6 +178,12 @@ jobs:
 
             echo "6. the instrumented suite, on the phone"
             mkdir -p app/build/gate1
+            # The emulator's launcher gives up under software rendering and its "isn't responding"
+            # box lands on top of the app: it stole the taps, took the screenshots, and left the app
+            # with two window roots, which is what three of the red tests were actually seeing.
+            # The dialogs are hidden so the app is what the tests and the frames look at.
+            adb shell settings put global hide_error_dialogs 1 || true
+            adb shell am force-stop com.google.android.apps.nexuslauncher || true
             # The runner stops the script when a command fails, so the failure is caught here rather
             # than allowed to end the step before the evidence is taken.
             # leaveApksInstalledAfterRun: the connected task uninstalls both APKs when it
