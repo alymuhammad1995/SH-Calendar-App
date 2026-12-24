@@ -102,7 +102,7 @@
     <string name="reminder_min_15">15 min</string>
     <string name="reminder_min_30">30 min</string>
     <string name="reminder_minutes_many">%1$s min</string>
-    <string name="occasions_calendar">Islamic occasions</string>
+    <string name="occasions_calendar">Religious occasions</string>
     <string name="occasions_national">National occasions</string>
     <string name="delete_confirm">Delete this event?</string>
     <string name="delete_repeating_question">This event only, this and the following ones, or every event in the series?</string>
