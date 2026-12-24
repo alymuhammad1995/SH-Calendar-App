@@ -4,10 +4,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -37,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import com.shoughi.calendar.R
 import com.shoughi.calendar.domain.DateNames
 import com.shoughi.calendar.domain.EventLayout
+import com.shoughi.calendar.domain.WeekBars
 import com.shoughi.calendar.domain.EventRef
 import com.shoughi.calendar.domain.HijriConverter
 import java.time.LocalDate
@@ -150,43 +153,55 @@ fun WeekScreenContent(
                 }
             }
         }
-        // Whole-day events get their own row above the hours, the way both Google and Apple draw
-        // them: an event without a time has no business on an hour grid.
-        val allDayByDay = remember(events, days) { days.map { EventLayout.allDayFor(events, it) } }
-        if (allDayByDay.any { it.isNotEmpty() }) {
-            Row(modifier = Modifier.fillMaxWidth().testTag("all-day-row")) {
-                androidx.compose.foundation.layout.Spacer(Modifier.width(54.dp))
-                days.forEachIndexed { index, day ->
-                    Column(modifier = Modifier.weight(1f).padding(horizontal = 1.dp)) {
-                        allDayByDay[index].take(2).forEach { event ->
-                            Surface(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 1.dp)
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .clickable { onEventClick(event.id, day) }
-                                    .testTag("all-day-chip-${event.id}-$day"),
-                                color = androidx.compose.ui.graphics.Color(event.colorArgb).copy(alpha = 0.28f)
-                            ) {
-                                Text(
-                                    text = event.title,
-                                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 3.dp),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+        // Whole-day events get their own band above the hours, the way both Google and Apple draw
+        // them: an event without a time has no business on an hour grid. One event is one bar across
+        // the columns it covers, so a trip from Tuesday to Thursday reads as one thing.
+        val bars = remember(events, days) { WeekBars.layout(events, days) }
+        val hiddenBars = remember(events, days) { WeekBars.hidden(events, days) }
+        if (bars.isNotEmpty() || hiddenBars > 0) {
+            BoxWithConstraints(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 4.dp)
+                    .testTag("all-day-row")
+            ) {
+                val slot = maxWidth / 7
+                val laneHeight = 22.dp
+                val lanes = (bars.maxOfOrNull { it.lane } ?: 0) + 1 + if (hiddenBars > 0) 1 else 0
+                Box(modifier = Modifier.fillMaxWidth().height(laneHeight * lanes)) {
+                    bars.forEach { bar ->
+                        androidx.compose.foundation.layout.Box(
+                            modifier = Modifier
+                                .offset(x = slot * bar.startIndex, y = laneHeight * bar.lane)
+                                .width(slot * bar.span)
+                                .height(laneHeight)
+                                .padding(horizontal = 1.dp, vertical = 1.dp)
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(
+                                    androidx.compose.ui.graphics.Color(bar.event.colorArgb).copy(alpha = 0.28f)
                                 )
-                            }
-                        }
-                        val more = allDayByDay[index].size - 2
-                        if (more > 0) {
+                                .clickable { onEventClick(bar.event.id, days[bar.startIndex]) }
+                                .testTag("week-bar-${bar.event.id}")
+                        ) {
                             Text(
-                                text = "+" + DateNames.digits(more, arabic),
+                                text = bar.event.title,
+                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 3.dp),
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(start = 4.dp)
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
+                    }
+                    if (hiddenBars > 0) {
+                        Text(
+                            text = "+" + DateNames.digits(hiddenBars, arabic),
+                            modifier = Modifier
+                                .offset(y = laneHeight * (lanes - 1))
+                                .padding(start = 4.dp),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
             }
