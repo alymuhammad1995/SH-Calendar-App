@@ -36,9 +36,14 @@ class LanguageFollowsTheSettingInstrumentedTest {
 
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
 
-    /** What the app is drawn in, read from the tab row: one word per language, no ambiguity. */
-    private fun tabText(index: Int): String =
-        compose.onNodeWithTag("view-tab-$index").fetchSemanticsNode()
+    /**
+     * What the app is drawn in, read from the tab row: one word per language, no ambiguity.
+     *
+     * The tag carries the view's own number, not its place in the row: 0 is الشهر, 2 is اليوم. Asking
+     * for the second pill in the row read اليوم and called a working app English.
+     */
+    private fun tabText(view: Int): String =
+        compose.onNodeWithTag("view-tab-$view").fetchSemanticsNode()
             .config.getOrNull(SemanticsProperties.Text)
             ?.joinToString("") { it.text } ?: ""
 
@@ -63,7 +68,7 @@ class LanguageFollowsTheSettingInstrumentedTest {
         assertEquals(
             "the app opened in English on a fresh install; its own default is Arabic",
             "الشهر",
-            tabText(2)
+            tabText(0)
         )
         assertTrue(
             "the emulator is in $phoneLanguage, so this run does not prove the English-phone case",
@@ -74,18 +79,18 @@ class LanguageFollowsTheSettingInstrumentedTest {
     @Test
     fun choosingEnglishTurnsTheAppEnglishAndChoosingArabicTurnsItBack() {
         awaitTag("month-screen")
-        assertEquals("الشهر", tabText(2))
+        assertEquals("الشهر", tabText(0))
 
         openLanguagePage()
         compose.onNodeWithTag("language-en").performClick()
         awaitTag("month-screen")
         // English, and the row that was Arabic is English too: the resources followed the choice.
-        assertEquals("Month", tabText(2))
+        assertEquals("Month", tabText(0))
 
         openLanguagePage()
         compose.onNodeWithTag("language-ar").performClick()
         awaitTag("month-screen")
-        assertEquals("الشهر", tabText(2))
+        assertEquals("الشهر", tabText(0))
     }
 
     /**
