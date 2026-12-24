@@ -822,7 +822,7 @@ internal fun QuickAddSheet(
                 "${DateNames.weekday(it.start.dayOfWeek, arabic)} ${DateNames.digits(it.start.dayOfMonth, arabic)} — " +
                     // The app's own clock, so the line follows the language and the digit setting:
                     // a fixed "%02d:%02d" printed Arabic-Indic digits in the English sheet.
-                    DateNames.clock(it.start.hour, it.start.minute, arabic) + " · " + it.title
+                    DateNames.clockCompact(it.start.hour, it.start.minute, arabic) + " · " + it.title
             } ?: " ",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant

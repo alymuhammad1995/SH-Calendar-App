@@ -325,7 +325,7 @@ class WholeAppCapturesTest {
         val tomorrow = today.plusDays(1)
         assertTrue(
             "the sheet has to read \"tomorrow 5pm dentist\" and show tomorrow at five in the evening",
-            compose.onAllNodesWithText("5:00 PM", substring = true, useUnmergedTree = true)
+            compose.onAllNodesWithText("5 PM", substring = true, useUnmergedTree = true)
                 .fetchSemanticsNodes().isNotEmpty()
         )
         assertTrue(
@@ -363,7 +363,7 @@ class WholeAppCapturesTest {
         compose.waitForIdle()
         assertTrue(
             "the sheet has to read the Arabic sentence and show five in the evening",
-            compose.onAllNodesWithText("٥:٠٠ م", substring = true, useUnmergedTree = true)
+            compose.onAllNodesWithText("٥ م", substring = true, useUnmergedTree = true)
                 .fetchSemanticsNodes().isNotEmpty()
         )
         val english = englishOnScreen()
