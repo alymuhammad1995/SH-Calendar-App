@@ -188,7 +188,15 @@ jobs:
             # with two window roots, which is what three of the red tests were actually seeing.
             # The dialogs are hidden so the app is what the tests and the frames look at.
             adb shell settings put global hide_error_dialogs 1 || true
+            # The launcher itself is what gives up under software rendering, and its "isn't
+            # responding" box lands on top of the app: it took the taps that open a sheet, it sat in
+            # the middle of a frame, and its window was the second root a test tripped over. Hiding
+            # the dialog was not enough. Nothing here needs a home screen, so the launcher is turned
+            # off for the length of the suite; the next boot brings it back.
             adb shell am force-stop com.google.android.apps.nexuslauncher || true
+            adb shell pm disable-user --user 0 com.google.android.apps.nexuslauncher || true
+            adb shell settings get global hide_error_dialogs || true
+            adb shell pm list packages -d | grep -i nexuslauncher || echo "the launcher is off"
             # The runner stops the script when a command fails, so the failure is caught here rather
             # than allowed to end the step before the evidence is taken.
             # leaveApksInstalledAfterRun: the connected task uninstalls both APKs when it
