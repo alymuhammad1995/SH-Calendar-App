@@ -147,6 +147,19 @@ class ScreensTourTest {
         compose.waitForIdle()
         Thread.sleep(600)
         save("10-about.png")
+
+        // The calendars sheet was the screen he found half in English, and no frame of it existed:
+        // the tour photographed the settings sheet and never this one. It is photographed here, with
+        // the occasion calendars in it, so the next complaint about it can be answered with pixels.
+        closeSettings()
+        compose.onNodeWithTag("open-calendars").performClick()
+        await("add-calendar")
+        compose.waitForIdle()
+        Thread.sleep(600)
+        save("11-calendars.png")
+        compose.backToPreviousScreen()
+        await("month-screen")
+
         if (wantedTheme == "dark") {
             // Left as it was found: the tests after this one expect the phone's own appearance.
             com.shoughi.calendar.ui.theme.ThemeSettings.set(
