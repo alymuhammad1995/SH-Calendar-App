@@ -76,6 +76,19 @@ jobs:
             profile: Nexus 10
             screen: large
             only: 34-large
+          # The same frames on an emulator that has not been asked to change its language. The
+          # picture is taken from the app's own window, which carries no system chrome, so the
+          # frames are identical either way - and this level is the one that survives the launcher
+          # giving up under software rendering. The English-phone proof stays on the level below.
+          - api: 36
+            arch: x86_64
+            target: default
+            profile: pixel_5
+            screen: dark
+            only: 36-frames
+            theme: dark
+            tests: frames
+            expected: 4
           # His own phone: the system in English, the app in Arabic, the dark theme. The frames he
           # is shown come from this level, and the language tests run here, where the fault he found
           # actually happens.
