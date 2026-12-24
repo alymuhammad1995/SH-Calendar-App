@@ -189,7 +189,10 @@ fun WeekScreenContent(
                 }
             }
         }
-        Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
+        // The grid ends above the add button rather than running under it: an hour at the bottom of
+        // the screen was drawn beneath the button, and no amount of scrolling moved it, because the
+        // block sat in the middle of the day rather than at the end of the scroll.
+        Box(modifier = Modifier.fillMaxWidth().weight(1f).padding(bottom = FabClearance)) {
         Row(modifier = Modifier.fillMaxWidth().fillMaxSize()) {
             HourGutter(arabic = arabic)
             days.forEachIndexed { index, day ->
@@ -333,6 +336,9 @@ fun DayScreenContent(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
+                // The same room as the week grid: the last hour of the day is not drawn under the
+                // add button.
+                .padding(bottom = FabClearance)
                 .clip(RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp))
         ) {
             if (events.isEmpty()) {
