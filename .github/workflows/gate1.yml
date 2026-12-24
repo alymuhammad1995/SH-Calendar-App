@@ -18,9 +18,6 @@ on:
 jobs:
   gate1:
     name: API ${{ matrix.api }}${{ matrix.screen && format(' {0}', matrix.screen) || '' }}
-    # A whole run is ten emulators for ten minutes. One level answers a question about one test, and
-    # asking for that level is cheaper than reading nine reports that say the same thing.
-    if: ${{ inputs.levels == '' || contains(format(',{0},', inputs.levels), format(',{0},', matrix.only)) }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     strategy:
@@ -83,6 +80,10 @@ jobs:
             only: 34-large
     steps:
       - uses: actions/checkout@v4
+      - name: This level was not asked for
+        if: ${{ inputs.levels != '' && !contains(format(',{0},', inputs.levels), format(',{0},', matrix.only)) }}
+        run: echo "not asked for in this run; levels=${{ inputs.levels }}"
+
 
       - uses: actions/setup-java@v4
         with:
@@ -103,6 +104,7 @@ jobs:
       # fetched from its own release, pinned to the version and to the exact bytes, and a download that
       # fails or comes back different fails the job instead of quietly proving less.
       - name: The legacy app, from its own release
+        if: ${{ inputs.levels == '' || contains(format(',{0},', inputs.levels), format(',{0},', matrix.only)) }}
         run: |
           set -e
           url="https://github.com/alymuhammad1995/SH-Calendar/releases/download/2.16.39/SH-Calendar-2.16.39.apk"
@@ -113,9 +115,11 @@ jobs:
           ls -la ci/legacy
 
       - name: Build the install and the test APKs
+        if: ${{ inputs.levels == '' || contains(format(',{0},', inputs.levels), format(',{0},', matrix.only)) }}
         run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon
 
       - name: Gate 1 on API ${{ matrix.api }}
+        if: ${{ inputs.levels == '' || contains(format(',{0},', inputs.levels), format(',{0},', matrix.only)) }}
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api }}
@@ -189,6 +193,7 @@ jobs:
       # The emulator action can hand back a green step while tests failed inside it, so the run is
       # judged by what the tests themselves recorded, not by the step's exit code.
       - name: The gate is green only if every test passed
+        if: ${{ inputs.levels == '' || contains(format(',{0},', inputs.levels), format(',{0},', matrix.only)) }}
         if: always()
         run: |
           python3 - <<'PY'
@@ -221,6 +226,7 @@ jobs:
           PY
 
       - name: Keep the test report, the screen and the log
+        if: ${{ inputs.levels == '' || contains(format(',{0},', inputs.levels), format(',{0},', matrix.only)) }}
         if: always()
         uses: actions/upload-artifact@v4
         with:
