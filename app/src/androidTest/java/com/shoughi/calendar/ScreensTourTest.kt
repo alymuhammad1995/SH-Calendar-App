@@ -182,10 +182,19 @@ class ScreensTourTest {
         }
         await("month-screen")
         compose.onNodeWithTag("add-event-fab").performClick()
+        // The add button opens the editor now, and the editor is the screen he will see when he adds
+        // something, so it is the first frame.
+        await("editor-title", 10_000)
+        compose.onNodeWithTag("editor-title").performTextInput("مراجعة في نادي النيل")
+        compose.awaitStill()
+        save("01-event-editor.png")
+        // Writing the sentence is still one tap away, and it is what the rest of the tour uses to
+        // make an event quickly.
+        compose.onNodeWithTag("editor-quick-add").performClick()
         await("quick-add-field", 10_000)
         compose.onNodeWithTag("quick-add-field").performTextInput("بكرة ١٠ الصبح مراجعة في نادي النيل")
         compose.awaitStill()
-        save("01-event-editor.png")
+        save("01b-quick-add.png")
         tap("save-event")
         compose.waitUntil(15_000) {
             compose.onAllNodesWithTag("quick-add-field").fetchSemanticsNodes().isEmpty()
@@ -221,6 +230,9 @@ class ScreensTourTest {
         }
         await("month-screen")
         compose.onNodeWithTag("add-event-fab").performClick()
+        // The add button opens the editor now, and writing a sentence is one tap inside it.
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("editor-title").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("editor-quick-add").performClick()
         await("quick-add-field", 10_000)
         compose.onNodeWithTag("quick-add-field").performTextInput("بكرة ١٠ الصبح مراجعة في نادي النيل")
         compose.awaitStill()
@@ -258,6 +270,9 @@ class ScreensTourTest {
         }
         await("month-screen")
         compose.onNodeWithTag("add-event-fab").performClick()
+        // The add button opens the editor now, and writing a sentence is one tap inside it.
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("editor-title").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("editor-quick-add").performClick()
         await("quick-add-field", 10_000)
         compose.onNodeWithTag("quick-add-field").performTextInput("بكرة ١٠ الصبح مراجعة في نادي النيل")
         compose.awaitStill()
@@ -296,6 +311,9 @@ class ScreensTourTest {
         }
         await("month-screen")
         compose.onNodeWithTag("add-event-fab").performClick()
+        // The add button opens the editor now, and writing a sentence is one tap inside it.
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("editor-title").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("editor-quick-add").performClick()
         await("quick-add-field", 10_000)
         compose.onNodeWithTag("quick-add-field").performTextInput("بكرة ١٠ الصبح مراجعة في نادي النيل")
         compose.awaitStill()

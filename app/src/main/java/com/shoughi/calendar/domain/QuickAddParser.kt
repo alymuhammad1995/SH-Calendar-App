@@ -15,6 +15,8 @@ data class QuickEvent(
     val location: String? = null,
     /** Anything the sentence did not use, kept as it was written. */
     val note: String? = null,
+    /** A link he attached in the editor. The sentence never carries one. */
+    val url: String? = null,
     /** The repeat the sentence asked for: "every Monday" and "كل اتنين" both mean weekly. */
     val recurrence: Recurrence = Recurrence.NONE
 )

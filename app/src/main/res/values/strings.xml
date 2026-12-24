@@ -195,4 +195,20 @@
     <string name="google_sync_done">أُرسل %1$d، ووصل %2$d، وحُذف %3$d</string>
     <string name="google_sync_signed_out">سجّل الدخول أولًا</string>
     <string name="google_sync_unlinked">لا يوجد تقويم مرتبط</string>
+    <string name="editor_title_hint">عنوان الموعد</string>
+    <string name="editor_all_day">يوم كامل</string>
+    <string name="editor_when">الوقت</string>
+    <string name="editor_starts">يبدأ</string>
+    <string name="editor_ends">ينتهي</string>
+    <string name="editor_calendar">التقويم</string>
+    <string name="editor_repeat">التكرار</string>
+    <string name="editor_reminder">التذكير</string>
+    <string name="editor_no_reminder">بدون</string>
+    <string name="editor_where">المكان</string>
+    <string name="editor_url">الرابط</string>
+    <string name="editor_save">حفظ</string>
+    <string name="editor_new">موعد جديد</string>
+    <string name="editor_edit">تعديل الموعد</string>
+    <string name="editor_minutes_before">%1$s دقايق قبل</string>
+    <string name="editor_quick_add">كتابة سريعة</string>
 </resources>

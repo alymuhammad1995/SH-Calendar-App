@@ -18,6 +18,8 @@ data class EventEntity(
     val note: String? = null,
     /** Where it happens, as it would be written on a card. */
     val location: String? = null,
+    /** A link he attached to the event, as written. */
+    val url: String? = null,
     /** NONE, DAILY, WEEKLY, MONTHLY or YEARLY. */
     val recurrence: String = "NONE",
     /** GREGORIAN or HIJRI: which calendar a monthly or yearly repeat counts in. */

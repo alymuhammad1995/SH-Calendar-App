@@ -195,4 +195,20 @@
     <string name="google_sync_done">Sent %1$d, received %2$d, deleted %3$d</string>
     <string name="google_sync_signed_out">Sign in first</string>
     <string name="google_sync_unlinked">No calendar is linked</string>
+    <string name="editor_title_hint">Event title</string>
+    <string name="editor_all_day">All day</string>
+    <string name="editor_when">When</string>
+    <string name="editor_starts">Starts</string>
+    <string name="editor_ends">Ends</string>
+    <string name="editor_calendar">Calendar</string>
+    <string name="editor_repeat">Repeat</string>
+    <string name="editor_reminder">Reminder</string>
+    <string name="editor_no_reminder">None</string>
+    <string name="editor_where">Where</string>
+    <string name="editor_url">Link</string>
+    <string name="editor_save">Save</string>
+    <string name="editor_new">New event</string>
+    <string name="editor_edit">Edit event</string>
+    <string name="editor_minutes_before">%1$s min before</string>
+    <string name="editor_quick_add">Quick add</string>
 </resources>

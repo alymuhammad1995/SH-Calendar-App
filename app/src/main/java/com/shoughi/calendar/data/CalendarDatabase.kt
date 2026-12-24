@@ -6,7 +6,7 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.withTransaction
 
-@Database(entities = [EventEntity::class, CalendarEntity::class, TaskEntity::class], version = 14, exportSchema = false)
+@Database(entities = [EventEntity::class, CalendarEntity::class, TaskEntity::class], version = 15, exportSchema = false)
 abstract class CalendarDatabase : RoomDatabase() {
 
     abstract fun eventDao(): EventDao
@@ -19,6 +19,13 @@ abstract class CalendarDatabase : RoomDatabase() {
 
     companion object {
         @Volatile private var instance: CalendarDatabase? = null
+
+        /** Version 15 gives an event a link of its own, which the editor writes. */
+        val MIGRATION_14_15 = object : androidx.room.migration.Migration(14, 15) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE events ADD COLUMN url TEXT")
+            }
+        }
 
         /** Version 14 lets a calendar be linked to one on Google, which is what a sync follows. */
         val MIGRATION_13_14 = object : androidx.room.migration.Migration(13, 14) {
@@ -140,7 +147,7 @@ abstract class CalendarDatabase : RoomDatabase() {
                     context.applicationContext,
                     CalendarDatabase::class.java,
                     "sh-calendar.db"
-                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14).build().also { instance = it }
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15).build().also { instance = it }
             }
     }
 }

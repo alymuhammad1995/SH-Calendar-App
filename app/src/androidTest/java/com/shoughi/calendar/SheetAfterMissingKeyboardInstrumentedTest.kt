@@ -104,6 +104,9 @@ class SheetAfterMissingKeyboardInstrumentedTest {
         // A sentence through the quick add sheet: this is the step that asks for the keyboard and, on
         // the runs that went wrong, never got it.
         compose.onNodeWithTag("add-event-fab").performClick()
+        // The add button opens the editor now, and writing a sentence is one tap inside it.
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("editor-title").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("editor-quick-add").performClick()
         compose.awaitTag("quick-add-field", 10_000)
         compose.onNodeWithTag("quick-add-field").performTextInput("بكرة ٩ الصبح مراجعة")
         compose.awaitStill()

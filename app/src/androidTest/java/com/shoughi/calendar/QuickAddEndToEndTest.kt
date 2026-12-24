@@ -73,6 +73,9 @@ class QuickAddEndToEndTest {
         val expectedDay = deviceToday.plusDays(1)
 
         compose.onNodeWithTag("add-event-fab").performClick()
+        // The add button opens the editor now, and writing a sentence is one tap inside it.
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("editor-title").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("editor-quick-add").performClick()
         compose.waitUntil(10_000) {
             compose.onAllNodesWithTag("quick-add-field").fetchSemanticsNodes().isNotEmpty()
         }

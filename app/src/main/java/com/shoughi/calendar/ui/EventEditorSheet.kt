@@ -1,0 +1,470 @@
+package com.shoughi.calendar.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.shoughi.calendar.R
+import com.shoughi.calendar.data.CalendarEvent
+import com.shoughi.calendar.domain.CalendarInfo
+import com.shoughi.calendar.domain.DateNames
+import com.shoughi.calendar.domain.HijriConverter
+import com.shoughi.calendar.ui.PrimaryCalendar
+
+import com.shoughi.calendar.domain.Recurrence
+import com.shoughi.calendar.domain.RecurrenceBasis
+import java.time.DayOfWeek
+import java.time.Duration
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+
+/**
+ * Everything an event is, in one place.
+ *
+ * This is the screen an event is created in and the screen it is changed in: the same fields, the
+ * same save. Opening it on an existing event fills every field from that event, which is the thing
+ * that was missing - tapping an event used to offer nothing but deleting it.
+ *
+ * The fields are laid out in the order a person thinks about an appointment: what it is, when it is,
+ * where, and then the smaller decisions. The buttons are pinned below the scrolling part, because a
+ * save that needs a scroll is a save people miss.
+ */
+internal data class EventDraft(
+    val title: String,
+    val start: LocalDateTime,
+    val durationMinutes: Int,
+    val allDay: Boolean,
+    val calendarId: Long,
+    val recurrence: Recurrence,
+    val recurrenceBasis: RecurrenceBasis,
+    val reminders: List<Int>,
+    val location: String?,
+    val note: String?,
+    val url: String?
+)
+
+@Composable
+internal fun EventEditorSheet(
+    arabic: Boolean,
+    calendars: List<CalendarInfo>,
+    initial: CalendarEvent?,
+    startDate: LocalDate,
+    primaryCalendar: PrimaryCalendar = PrimaryCalendar.GREGORIAN,
+    hijriAdjustment: Int = 0,
+    firstDayOfWeek: DayOfWeek = DayOfWeek.SATURDAY,
+    onSave: (id: Long?, draft: EventDraft) -> Unit,
+    onDelete: (() -> Unit)? = null,
+    /** Writing it as a sentence is still the fastest way for a simple event, so it stays one tap away. */
+    onQuickAdd: (() -> Unit)? = null,
+    onCancel: () -> Unit
+) {
+    val defaultStart = remember(initial, startDate) {
+        initial?.start ?: LocalDateTime.of(startDate, LocalTime.of(9, 0))
+    }
+    var title by remember { mutableStateOf(initial?.title ?: "") }
+    var allDay by remember { mutableStateOf(initial?.allDay ?: false) }
+    var day by remember { mutableStateOf(defaultStart.toLocalDate()) }
+    var startHour by remember { mutableStateOf(defaultStart.hour) }
+    var startMinute by remember { mutableStateOf(defaultStart.minute) }
+    var durationMinutes by remember { mutableStateOf(initial?.durationMinutes ?: 60) }
+    var calendarId by remember {
+        mutableStateOf(initial?.calendarId ?: calendars.firstOrNull { it.visible }?.id ?: 1L)
+    }
+    var recurrence by remember { mutableStateOf(initial?.recurrence ?: Recurrence.NONE) }
+    var basis by remember { mutableStateOf(initial?.recurrenceBasis ?: RecurrenceBasis.GREGORIAN) }
+    var reminder by remember { mutableStateOf(initial?.reminders?.firstOrNull()) }
+    var location by remember { mutableStateOf(initial?.location ?: "") }
+    var note by remember { mutableStateOf(initial?.note ?: "") }
+    var url by remember { mutableStateOf(initial?.url ?: "") }
+    var pickerOpen by remember { mutableStateOf(false) }
+    var titleMissing by remember { mutableStateOf(false) }
+
+    val start = LocalDateTime.of(day, LocalTime.of(startHour, startMinute))
+    val end = start.plusMinutes(durationMinutes.toLong())
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp)
+            .padding(top = 8.dp)
+    ) {
+        Column(modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+            OutlinedTextField(
+                value = title,
+                onValueChange = { title = it; titleMissing = false },
+                modifier = Modifier.fillMaxWidth().testTag("editor-title"),
+                placeholder = { Text(stringResource(R.string.editor_title_hint)) },
+                isError = titleMissing,
+                singleLine = true
+            )
+
+            // All day takes the clock away rather than leaving two fields that no longer mean
+            // anything.
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.editor_all_day),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f)
+                )
+                Switch(
+                    checked = allDay,
+                    onCheckedChange = { allDay = it },
+                    modifier = Modifier.testTag("editor-all-day")
+                )
+            }
+
+            SectionLabel(stringResource(R.string.editor_when))
+            // The day, the way the quick sheet shows it: both calendars spelled out, and a tap opens
+            // a grid instead of asking him to type a date.
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .clickable { pickerOpen = !pickerOpen }
+                    .padding(horizontal = 6.dp, vertical = 6.dp)
+                    .testTag("editor-date"),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                val hijriShown = HijriConverter.fromGregorian(day, hijriAdjustment)
+                val gregorianLine = DateNames.weekday(day.dayOfWeek, arabic) + " " +
+                    DateNames.digits(day.dayOfMonth, arabic) + " " +
+                    DateNames.gregorianMonth(day.month, arabic) + " " +
+                    DateNames.digits(day.year, arabic)
+                val hijriLine = DateNames.digits(hijriShown.day, arabic) + " " +
+                    DateNames.hijriMonth(hijriShown.month, arabic) + " " +
+                    DateNames.digits(hijriShown.year, arabic)
+                val first = if (primaryCalendar == PrimaryCalendar.HIJRI) hijriLine else gregorianLine
+                val second = if (primaryCalendar == PrimaryCalendar.HIJRI) gregorianLine else hijriLine
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(text = first, style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        text = second,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            if (pickerOpen) {
+                HijriDayPicker(
+                    selected = day,
+                    primary = primaryCalendar,
+                    hijriAdjustment = hijriAdjustment,
+                    firstDayOfWeek = firstDayOfWeek,
+                    arabic = arabic,
+                    onPick = { day = it; pickerOpen = false },
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+                )
+            }
+
+            if (!allDay) {
+                ClockRow(
+                    label = stringResource(R.string.editor_starts),
+                    hour = startHour,
+                    minute = startMinute,
+                    arabic = arabic,
+                    tag = "editor-start",
+                    onHour = { startHour = (startHour + it + 24) % 24 },
+                    onMinute = { startMinute = (startMinute + it * 5 + 60) % 60 }
+                )
+                ClockRow(
+                    label = stringResource(R.string.editor_ends),
+                    hour = end.hour,
+                    minute = end.minute,
+                    arabic = arabic,
+                    tag = "editor-end",
+                    onHour = { durationMinutes = shiftedDuration(start, durationMinutes, it * 60) },
+                    onMinute = { durationMinutes = shiftedDuration(start, durationMinutes, it * 5) }
+                )
+            }
+
+            SectionLabel(stringResource(R.string.editor_calendar))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                calendars.forEach { calendar ->
+                    val chosen = calendar.id == calendarId
+                    FilterChip(
+                        selected = chosen,
+                        onClick = { calendarId = calendar.id },
+                        label = { Text(calendarLabel(calendar, arabic)) },
+                        modifier = Modifier.testTag("editor-calendar-${calendar.id}")
+                    )
+                }
+            }
+
+            SectionLabel(stringResource(R.string.editor_repeat))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                listOf(
+                    Recurrence.NONE to stringResource(R.string.repeat_none),
+                    Recurrence.DAILY to stringResource(R.string.repeat_daily),
+                    Recurrence.WEEKLY to stringResource(R.string.repeat_weekly),
+                    Recurrence.MONTHLY to stringResource(R.string.repeat_monthly),
+                    Recurrence.YEARLY to stringResource(R.string.repeat_yearly)
+                ).forEach { (rule, label) ->
+                    FilterChip(
+                        selected = recurrence == rule,
+                        onClick = { recurrence = rule },
+                        label = { Text(label) },
+                        modifier = Modifier.testTag("editor-repeat-${rule.name}")
+                    )
+                }
+            }
+            if (recurrence == Recurrence.MONTHLY || recurrence == Recurrence.YEARLY) {
+                // Which calendar the repeat counts in: a monthly event on the fifth of a Hijri month
+                // is a different day every Gregorian month.
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    FilterChip(
+                        selected = basis == RecurrenceBasis.GREGORIAN,
+                        onClick = { basis = RecurrenceBasis.GREGORIAN },
+                        label = {
+                            Text(
+                                stringResource(
+                                    if (recurrence == Recurrence.MONTHLY) R.string.repeat_basis_gregorian_month
+                                    else R.string.repeat_basis_gregorian_year
+                                )
+                            )
+                        },
+                        modifier = Modifier.testTag("editor-basis-gregorian")
+                    )
+                    FilterChip(
+                        selected = basis == RecurrenceBasis.HIJRI,
+                        onClick = { basis = RecurrenceBasis.HIJRI },
+                        label = {
+                            Text(
+                                stringResource(
+                                    if (recurrence == Recurrence.MONTHLY) R.string.repeat_basis_hijri_month
+                                    else R.string.repeat_basis_hijri_year
+                                )
+                            )
+                        },
+                        modifier = Modifier.testTag("editor-basis-hijri")
+                    )
+                }
+            }
+
+            SectionLabel(stringResource(R.string.editor_reminder))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                FilterChip(
+                    selected = reminder == null,
+                    onClick = { reminder = null },
+                    label = { Text(stringResource(R.string.editor_no_reminder)) },
+                    modifier = Modifier.testTag("editor-reminder-none")
+                )
+                listOf(0, 10, 30, 60, 120, 1440).forEach { minutes ->
+                    FilterChip(
+                        selected = reminder == minutes,
+                        onClick = { reminder = minutes },
+                        label = { Text(reminderLabel(minutes, arabic)) },
+                        modifier = Modifier.testTag("editor-reminder-$minutes")
+                    )
+                }
+            }
+
+            SectionLabel(stringResource(R.string.editor_where))
+            OutlinedTextField(
+                value = location,
+                onValueChange = { location = it },
+                modifier = Modifier.fillMaxWidth().testTag("editor-location"),
+                placeholder = { Text(stringResource(R.string.quick_add_location)) },
+                singleLine = true,
+                textStyle = MaterialTheme.typography.bodyMedium
+            )
+            Spacer(Modifier.height(6.dp))
+            OutlinedTextField(
+                value = note,
+                onValueChange = { note = it },
+                modifier = Modifier.fillMaxWidth().testTag("editor-note"),
+                placeholder = { Text(stringResource(R.string.quick_add_note)) },
+                minLines = 2,
+                textStyle = MaterialTheme.typography.bodyMedium
+            )
+            Spacer(Modifier.height(6.dp))
+            OutlinedTextField(
+                value = url,
+                onValueChange = { url = it },
+                modifier = Modifier.fillMaxWidth().testTag("editor-url"),
+                placeholder = { Text(stringResource(R.string.editor_url)) },
+                singleLine = true,
+                textStyle = MaterialTheme.typography.bodyMedium
+            )
+            Spacer(Modifier.height(8.dp))
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (onDelete != null) {
+                TextButton(onClick = onDelete, modifier = Modifier.testTag("editor-delete")) {
+                    Text(
+                        text = stringResource(R.string.delete),
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+            if (onQuickAdd != null) {
+                TextButton(onClick = onQuickAdd, modifier = Modifier.testTag("editor-quick-add")) {
+                    Text(stringResource(R.string.editor_quick_add))
+                }
+            }
+            Spacer(Modifier.weight(1f))
+            TextButton(onClick = onCancel, modifier = Modifier.testTag("editor-cancel")) {
+                Text(stringResource(R.string.close))
+            }
+            TextButton(
+                onClick = {
+                    if (title.isBlank()) {
+                        titleMissing = true
+                    } else {
+                        onSave(
+                            initial?.id,
+                            EventDraft(
+                                title = title.trim(),
+                                start = start,
+                                durationMinutes = durationMinutes,
+                                allDay = allDay,
+                                calendarId = calendarId,
+                                recurrence = recurrence,
+                                recurrenceBasis = basis,
+                                reminders = listOfNotNull(reminder),
+                                location = location.ifBlank { null },
+                                note = note.ifBlank { null },
+                                url = url.ifBlank { null }
+                            )
+                        )
+                    }
+                },
+                modifier = Modifier.testTag("editor-save")
+            ) {
+                Text(
+                    text = stringResource(R.string.editor_save),
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+    }
+}
+
+/**
+ * The end of an event is a clock, but what is stored is how long it lasts. Moving the end clock moves
+ * the duration and never the start: an event that begins at nine and ends at ten still begins at
+ * nine after he makes it end at eleven.
+ */
+private fun shiftedDuration(start: LocalDateTime, current: Int, deltaMinutes: Int): Int {
+    val end = start.plusMinutes(current.toLong()).plusMinutes(deltaMinutes.toLong())
+    val minutes = Duration.between(start, end).toMinutes().toInt()
+    return minutes.coerceAtLeast(5)
+}
+
+@Composable
+private fun SectionLabel(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(top = 10.dp, bottom = 2.dp)
+    )
+}
+
+@Composable
+private fun ClockRow(
+    label: String,
+    hour: Int,
+    minute: Int,
+    arabic: Boolean,
+    tag: String,
+    onHour: (Int) -> Unit,
+    onMinute: (Int) -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f)
+        )
+        IconButton(onClick = { onHour(-1) }, modifier = Modifier.testTag("$tag-hour-down")) {
+            Text("−", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Text(
+            text = DateNames.clockCompact(hour, minute, arabic),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.testTag("$tag-time")
+        )
+        IconButton(onClick = { onHour(1) }, modifier = Modifier.testTag("$tag-hour-up")) {
+            Text("+", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        IconButton(onClick = { onMinute(-1) }, modifier = Modifier.testTag("$tag-minute-down")) {
+            Text("‹", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        IconButton(onClick = { onMinute(1) }, modifier = Modifier.testTag("$tag-minute-up")) {
+            Text("›", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** The name shown for a calendar: the occasions rows read in the app's language, the rest as typed. */
+@Composable
+private fun calendarLabel(calendar: CalendarInfo, arabic: Boolean): String = when (calendar.name) {
+    com.shoughi.calendar.domain.HijriOccasions.CALENDAR_NAME ->
+        stringResource(R.string.occasions_calendar)
+    com.shoughi.calendar.domain.NationalOccasions.CALENDAR_NAME ->
+        stringResource(R.string.occasions_national)
+    else -> calendar.name
+}
+
+/** "١٠ دقايق قبل", "ساعة قبل", "يوم قبل" - the same words the reminder chips already use. */
+@Composable
+private fun reminderLabel(minutes: Int, arabic: Boolean): String = when (minutes) {
+    0 -> stringResource(R.string.reminder_at_time)
+    1440 -> stringResource(R.string.reminder_day_one)
+    else -> stringResource(R.string.editor_minutes_before, DateNames.digits(minutes, arabic))
+}

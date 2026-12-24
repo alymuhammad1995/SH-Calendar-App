@@ -20,6 +20,8 @@ data class CalendarEvent(
     val allDay: Boolean = false,
     val note: String? = null,
     val location: String? = null,
+    /** A link he attached to the event. */
+    val url: String? = null,
     val reminders: List<Int> = Reminders.DEFAULT,
     val calendarId: Long = 1,
     /** The colour he picked for this event alone, or null to wear its calendar's colour. */
@@ -51,6 +53,7 @@ class EventRepository(private val dao: EventDao, private val zone: ZoneId = Zone
             note = event.note,
             colorArgb = colorArgb,
             location = event.location,
+            url = event.url,
             // The first offset keeps the original column, the rest ride along beside it.
             reminderMinutesBefore = reminders.firstOrNull(),
             extraReminders = Reminders.encode(reminders.drop(1)),
@@ -59,6 +62,47 @@ class EventRepository(private val dao: EventDao, private val zone: ZoneId = Zone
             recurrenceBasis = recurrenceBasis.key
         )
     )
+
+    /**
+     * The editor saving an event that already exists.
+     *
+     * Only the fields the editor owns are written. The series rules the editor does not touch - the
+     * dates he skipped and the end of the series - stay as they were, so editing a title cannot
+     * quietly bring back an occurrence he removed.
+     */
+    suspend fun update(
+        id: Long,
+        title: String,
+        start: LocalDateTime,
+        durationMinutes: Int,
+        allDay: Boolean,
+        calendarId: Long,
+        recurrence: Recurrence,
+        recurrenceBasis: RecurrenceBasis,
+        reminders: List<Int>,
+        location: String?,
+        note: String?,
+        url: String?
+    ) {
+        val current = dao.byId(id) ?: return
+        dao.update(
+            current.copy(
+                title = title,
+                startAt = start.atZone(zone).toInstant().toEpochMilli(),
+                durationMinutes = durationMinutes,
+                allDay = allDay,
+                calendarId = calendarId,
+                recurrence = recurrence.name,
+                recurrenceBasis = recurrenceBasis.key,
+                reminderMinutesBefore = reminders.firstOrNull(),
+                extraReminders = Reminders.encode(reminders.drop(1)),
+                location = location,
+                note = note,
+                url = url,
+                modifiedAt = System.currentTimeMillis()
+            )
+        )
+    }
 
     /**
      * "This and all following": ends the series the day before [date] and starts a new series
@@ -120,6 +164,7 @@ class EventRepository(private val dao: EventDao, private val zone: ZoneId = Zone
         allDay = event.allDay,
         note = event.note,
         location = event.location,
+        url = event.url,
         reminderMinutesBefore = event.reminders.firstOrNull(),
         extraReminders = Reminders.encode(event.reminders.drop(1)),
         calendarId = event.calendarId,
@@ -139,6 +184,7 @@ class EventRepository(private val dao: EventDao, private val zone: ZoneId = Zone
         allDay = allDay,
         note = note,
         location = location,
+        url = url,
         reminders = listOfNotNull(reminderMinutesBefore) + Reminders.parse(extraReminders),
         calendarId = calendarId,
         recurrence = Recurrence.fromStorage(recurrence),

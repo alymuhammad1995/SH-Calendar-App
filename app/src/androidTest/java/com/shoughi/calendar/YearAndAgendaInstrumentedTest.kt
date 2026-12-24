@@ -85,6 +85,9 @@ class YearAndAgendaInstrumentedTest {
     fun aWholeDayEventGetsItsOwnRowAboveTheHours() {
         await("month-screen")
         compose.onNodeWithTag("add-event-fab").performClick()
+        // The add button opens the editor now, and writing a sentence is one tap inside it.
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("editor-title").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("editor-quick-add").performClick()
         compose.waitUntil(10_000) {
             compose.onAllNodesWithTag("quick-add-field").fetchSemanticsNodes().isNotEmpty()
         }
@@ -131,6 +134,9 @@ class YearAndAgendaInstrumentedTest {
         await("month-screen")
         // Its own event, on today, so the block is there whatever the tests before it left behind.
         compose.onNodeWithTag("add-event-fab").performClick()
+        // The add button opens the editor now, and writing a sentence is one tap inside it.
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("editor-title").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("editor-quick-add").performClick()
         compose.waitUntil(10_000) {
             compose.onAllNodesWithTag("quick-add-field").fetchSemanticsNodes().isNotEmpty()
         }
@@ -229,6 +235,9 @@ class YearAndAgendaInstrumentedTest {
         // Something in the future, typed the way the user types it.
         val tomorrow = LocalDate.now().plusDays(1)
         compose.onNodeWithTag("add-event-fab").performClick()
+        // The add button opens the editor now, and writing a sentence is one tap inside it.
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("editor-title").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("editor-quick-add").performClick()
         compose.waitUntil(10_000) {
             compose.onAllNodesWithTag("quick-add-field").fetchSemanticsNodes().isNotEmpty()
         }

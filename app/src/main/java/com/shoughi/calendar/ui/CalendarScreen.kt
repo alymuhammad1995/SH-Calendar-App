@@ -216,6 +216,10 @@ fun CalendarScreen(
     }
     var mode by rememberSaveable { mutableIntStateOf(0) }
     var showSheet by remember { mutableStateOf(false) }
+    // The editor is the way an event is made and the way it is changed: null means a new one, an id
+    // means that event, filled in.
+    var editorOpen by remember { mutableStateOf(false) }
+    var editorFor by remember { mutableStateOf<Long?>(null) }
     // Fully expanded from the moment it opens. At half height the sheet grew under the thumb the
     // first time anything scrolled, which moves every button a person is about to press.
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -284,7 +288,7 @@ fun CalendarScreen(
             // not select a day. Every other view keeps it.
             if (mode != 3) {
                 FloatingActionButton(
-                    onClick = { showSheet = true },
+                    onClick = { editorFor = null; editorOpen = true },
                     containerColor = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.testTag("add-event-fab")
                 ) {
@@ -317,7 +321,7 @@ fun CalendarScreen(
             onNext = viewModel::nextMonth,
             onToday = viewModel::goToToday,
             onSelect = { viewModel.select(it) },
-            onEventClick = { id, date -> pendingDelete = id to date },
+            onEventClick = { id, _ -> editorFor = id; editorOpen = true },
             onEventTimeChanged = { id, start, duration -> viewModel.changeEventTime(id, start, duration) },
             onSelectDay = { viewModel.select(it); mode = 2 },
             onPreviousWeek = { viewModel.shiftWeek(-1) },
@@ -459,6 +463,55 @@ fun CalendarScreen(
                 onCycleColor = viewModel::cycleCalendarColor,
                 onCycleReminder = viewModel::cycleCalendarReminder,
                 onAdd = viewModel::addCalendar
+            )
+        }
+    }
+
+    if (editorOpen) {
+        val editing = editorFor?.let { id -> events.firstOrNull { it.id == id } }
+        ModalBottomSheet(
+            onDismissRequest = { editorOpen = false },
+            sheetState = sheetState,
+            containerColor = MaterialTheme.colorScheme.surface
+        ) {
+            EventEditorSheet(
+                arabic = arabic,
+                calendars = calendarInfos,
+                initial = editing,
+                startDate = selected,
+                primaryCalendar = viewModel.primaryCalendar,
+                hijriAdjustment = viewModel.hijriAdjustment,
+                firstDayOfWeek = viewModel.firstDayOfWeek,
+                onSave = { id, draft ->
+                    viewModel.saveEvent(
+                        id = id,
+                        title = draft.title,
+                        start = draft.start,
+                        durationMinutes = draft.durationMinutes,
+                        allDay = draft.allDay,
+                        calendarId = draft.calendarId,
+                        recurrence = draft.recurrence,
+                        recurrenceBasis = draft.recurrenceBasis,
+                        reminders = draft.reminders,
+                        location = draft.location,
+                        note = draft.note,
+                        url = draft.url
+                    )
+                    scope.launch { sheetState.hide() }.invokeOnCompletion { editorOpen = false }
+                },
+                onDelete = editing?.let { event ->
+                    {
+                        // A repeating event asks which occurrences he means; a single one just goes.
+                        if (event.recurrence != com.shoughi.calendar.domain.Recurrence.NONE) {
+                            pendingDelete = event.id to selected
+                        } else {
+                            viewModel.deleteSeries(event.id)
+                        }
+                        editorOpen = false
+                    }
+                },
+                onQuickAdd = { editorOpen = false; showSheet = true },
+                onCancel = { editorOpen = false }
             )
         }
     }

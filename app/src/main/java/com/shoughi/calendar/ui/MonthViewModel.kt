@@ -10,6 +10,7 @@ import com.shoughi.calendar.alarm.ReminderScheduler
 import com.shoughi.calendar.data.CalendarDatabase
 import com.shoughi.calendar.data.CalendarEntity
 import com.shoughi.calendar.data.CalendarEvent
+import com.shoughi.calendar.domain.QuickEvent
 import com.shoughi.calendar.data.replaceAll
 import com.shoughi.calendar.data.EventRepository
 import com.shoughi.calendar.domain.QuickAddParser
@@ -492,6 +493,68 @@ class MonthViewModel(application: Application) : AndroidViewModel(application) {
         selectedDate = parsed.start.toLocalDate()
         visibleMonth = YearMonth.from(parsed.start)
         return true
+    }
+
+    /** The event the editor is opened on, or null when the editor is creating one. */
+    suspend fun eventById(id: Long): CalendarEvent? = repository.byId(id)
+
+    /**
+     * The editor saving. A null [id] creates the event, anything else writes over the one he opened.
+     * Reminders are re-armed either way: an alarm left on the old time would announce a time the
+     * event no longer has.
+     */
+    fun saveEvent(
+        id: Long?,
+        title: String,
+        start: java.time.LocalDateTime,
+        durationMinutes: Int,
+        allDay: Boolean,
+        calendarId: Long,
+        recurrence: Recurrence,
+        recurrenceBasis: RecurrenceBasis,
+        reminders: List<Int>,
+        location: String?,
+        note: String?,
+        url: String?
+    ) {
+        viewModelScope.launch {
+            if (id == null) {
+                repository.add(
+                    QuickEvent(
+                        title = title,
+                        start = start,
+                        durationMinutes = durationMinutes,
+                        allDay = allDay,
+                        note = note,
+                        location = location,
+                        url = url
+                    ),
+                    recurrence = recurrence,
+                    reminders = reminders,
+                    calendarId = calendarId,
+                    recurrenceBasis = recurrenceBasis
+                )
+            } else {
+                repository.update(
+                    id = id,
+                    title = title,
+                    start = start,
+                    durationMinutes = durationMinutes,
+                    allDay = allDay,
+                    calendarId = calendarId,
+                    recurrence = recurrence,
+                    recurrenceBasis = recurrenceBasis,
+                    reminders = reminders,
+                    location = location,
+                    note = note,
+                    url = url
+                )
+                scheduler.cancelAll(id)
+                repository.byId(id)?.let { armReminders(it) }
+            }
+            selectedDate = start.toLocalDate()
+            visibleMonth = YearMonth.from(start)
+        }
     }
 
     /**

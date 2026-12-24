@@ -41,6 +41,9 @@ class CalendarSwitcherInstrumentedTest {
         compose.shootDevice("calendars-device.png")
         await("month-screen")
         compose.onNodeWithTag("add-event-fab").performClick()
+        // The add button opens the editor now, and writing a sentence is one tap inside it.
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("editor-title").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("editor-quick-add").performClick()
         compose.awaitTag("quick-add-field", 10000)
         compose.saveQuickAdd("اليوم ٥ العصر تمرين")
         compose.waitUntil(15_000) { eventsNamed("تمرين") > 0 }
