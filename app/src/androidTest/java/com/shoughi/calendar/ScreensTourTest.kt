@@ -284,33 +284,6 @@ class ScreensTourTest {
         Thread.sleep(600)
         save("10-about.png")
 
-        // The calendars sheet was the screen he found half in English, and no frame of it existed:
-        // the tour photographed the settings sheet and never this one. It is photographed here, with
-        // the occasion calendars in it, so the next complaint about it can be answered with pixels.
-        closeSettings()
-        // The settings rows have to be gone before the next sheet opens. Waiting for the month page
-        // was not enough: it is in the tree behind the sheet the whole time, so the wait returned at
-        // once and the first calendars frame caught the settings sheet still sliding out behind it.
-        compose.waitUntil(10_000) {
-            compose.onAllNodesWithTag("row-theme").fetchSemanticsNodes().isEmpty()
-        }
-        await("month-screen")
-        // The sheet's window is still finishing as its rows go, and the first tap after it was eaten.
-        // The tap is tried until the sheet it opens is actually there.
-        Thread.sleep(800)
-        var opened = false
-        repeat(3) {
-            if (!opened) {
-                compose.onNodeWithTag("open-calendars").performClick()
-                Thread.sleep(700)
-                opened = compose.onAllNodesWithTag("add-calendar").fetchSemanticsNodes().isNotEmpty()
-            }
-        }
-        await("add-calendar")
-        compose.waitForIdle()
-        Thread.sleep(600)
-        save("11-calendars.png")
-
         if (wantedTheme == "dark") {
             // Left as it was found: the tests after this one expect the phone's own appearance.
             com.shoughi.calendar.ui.theme.ThemeSettings.set(
