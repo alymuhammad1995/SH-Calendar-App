@@ -25,6 +25,7 @@
     <string name="settings_black">أسود</string>
     <string name="settings_language">اللغة</string>
     <string name="settings_digits">الأرقام</string>
+    <string name="settings_default_screen">الشاشة الافتراضية</string>
     <string name="settings_week_start">أول أيام الأسبوع</string>
     <string name="settings_month_display">عرض الشهر</string>
     <string name="settings_primary_calendar">التقويم الأساسي</string>

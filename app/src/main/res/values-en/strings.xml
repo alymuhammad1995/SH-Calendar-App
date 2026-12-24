@@ -24,6 +24,7 @@
     <string name="settings_black">Black</string>
     <string name="settings_language">Language</string>
     <string name="settings_digits">Digits</string>
+    <string name="settings_default_screen">Default screen</string>
     <string name="settings_week_start">Week starts on</string>
     <string name="settings_month_display">Month display</string>
     <string name="settings_primary_calendar">Primary calendar</string>

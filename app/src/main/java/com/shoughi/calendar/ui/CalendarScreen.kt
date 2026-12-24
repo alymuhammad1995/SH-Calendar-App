@@ -218,7 +218,8 @@ fun CalendarScreen(
             calendars.any { it.id == event.calendarId && it.visible }
         }
     }
-    var mode by rememberSaveable { mutableIntStateOf(0) }
+    // The screen the app opens on is his to choose; the month is what it opens on until he does.
+    var mode by rememberSaveable { mutableIntStateOf(DefaultScreenSetting.get(context)) }
     // One sheet at a time, chosen rather than stacked: two sheets in the same screen are two
     // windows, and handing over from one to the other left the second invisible.
     var sheet by remember { mutableStateOf(CalendarSheet.NONE) }
@@ -497,6 +498,8 @@ fun CalendarScreen(
                 mode = ThemeSettings.mode,
                 onPick = { picked -> ThemeSettings.set(context, picked) },
                 weekStart = viewModel.firstDayOfWeek,
+                defaultScreen = DefaultScreenSetting.get(context),
+                onDefaultScreen = { screen -> DefaultScreenSetting.set(context, screen) },
                 onWeekStart = { viewModel.changeWeekStart(it) },
                 // Without these two the sheet drew the density rows and every tap on one went
                 // nowhere: the picker was rendered but never connected to the view model.

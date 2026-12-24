@@ -80,6 +80,8 @@ fun SettingsSheet(
     onPick: (ThemeMode) -> Unit,
     weekStart: java.time.DayOfWeek = java.time.DayOfWeek.SATURDAY,
     onWeekStart: (java.time.DayOfWeek) -> Unit = {},
+    defaultScreen: Int = DefaultScreenSetting.DEFAULT,
+    onDefaultScreen: (Int) -> Unit = {},
     monthDensity: MonthDensity = MonthDensity.COMPACT,
     onMonthDensity: (MonthDensity) -> Unit = {},
     hijriAdjustment: Int = HijriAdjustmentSetting.DEFAULT,
@@ -187,6 +189,16 @@ fun SettingsSheet(
                     divider = false,
                     chevron = true,
                     onClick = { page = SettingsPage.WEEK_START }
+                )
+                SettingsRow(
+                    icon = Icons.Filled.CalendarMonth,
+                    tint = TintTeal,
+                    label = stringResource(R.string.settings_default_screen),
+                    value = stringResource(defaultScreenLabel(defaultScreen)),
+                    tag = "row-default-screen",
+                    divider = true,
+                    chevron = true,
+                    onClick = { page = SettingsPage.DEFAULT_SCREEN }
                 )
                 SettingsRow(
                     icon = Icons.Filled.GridView,
@@ -531,6 +543,26 @@ fun SettingsSheet(
             }
         }
 
+        SettingsPage.DEFAULT_SCREEN -> OptionPage(
+            title = stringResource(R.string.settings_default_screen),
+            onBack = { page = SettingsPage.ROOT }
+        ) {
+            SettingsCard {
+                DefaultScreenSetting.offered().forEachIndexed { index, screen ->
+                    SettingsRow(
+                        label = stringResource(defaultScreenLabel(screen)),
+                        chosen = screen == defaultScreen,
+                        tag = "default-screen-$screen",
+                        divider = index > 0,
+                        onClick = {
+                            onDefaultScreen(screen)
+                            page = SettingsPage.ROOT
+                        }
+                    )
+                }
+            }
+        }
+
         SettingsPage.WIDGET_STYLE -> OptionPage(
             title = stringResource(R.string.settings_widget_style),
             onBack = { page = SettingsPage.ROOT }
@@ -698,8 +730,18 @@ fun SettingsSheet(
 
 /** Which screen the sheet is showing: the list of rows, or the page one of them opens. */
 private enum class SettingsPage {
-    ROOT, THEME, WEEK_START, MONTH_DISPLAY, PRIMARY_CALENDAR, HIJRI_DATE, LANGUAGE, DIGITS, FONT,
+    ROOT, THEME, WEEK_START, DEFAULT_SCREEN, MONTH_DISPLAY, PRIMARY_CALENDAR, HIJRI_DATE, LANGUAGE, DIGITS, FONT,
     WIDGET_STYLE, WORLD_CLOCK, WORLD_CLOCK_ADD, GOOGLE_SYNC
+}
+
+/** The name of a screen in the tabs' own words, so the setting and the tab row agree. */
+@androidx.annotation.StringRes
+private fun defaultScreenLabel(screen: Int): Int = when (screen) {
+    DefaultScreenSetting.WEEK -> com.shoughi.calendar.R.string.view_week
+    DefaultScreenSetting.DAY -> com.shoughi.calendar.R.string.view_day
+    DefaultScreenSetting.YEAR -> com.shoughi.calendar.R.string.view_year
+    DefaultScreenSetting.AGENDA -> com.shoughi.calendar.R.string.view_agenda
+    else -> com.shoughi.calendar.R.string.view_month
 }
 
 /** The name of the theme on the root row: what the setting is set to, not what it could be. */
