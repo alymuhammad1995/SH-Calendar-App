@@ -186,19 +186,20 @@ class ScreensTourTest {
         // something, so it is the first frame. The event is made with the editor's own save.
         compose.onNodeWithTag("add-event-fab").performClick()
         await("editor-title", 10_000)
-        compose.onNodeWithTag("editor-title").performTextInput("مراجعة في نادي النيل")
-        // The keyboard covers the lower half of the editor, and a frame of half a screen is not a
-        // picture of the screen. ESC puts it away without closing the sheet; back would close it.
-        androidx.test.espresso.Espresso.closeSoftKeyboard()
+        // Nothing is typed here on purpose: a focused field raises the keyboard, and the keyboard
+        // covers the half of the editor the picture is meant to show. The title field's own
+        // placeholder is what he sees before he writes anything.
+        compose.waitForIdle()
         Thread.sleep(500)
-        // The editor has its own save row, and settling is measured on a node that is really there.
-        compose.awaitStill("editor-save")
         save("01-event-editor.png")
-        // The fields below the fold are part of the same screen, so they get their own frame.
+        // The fields below the fold are the same screen, so they get their own frame.
         compose.onNodeWithTag("editor-url").performScrollTo()
         compose.waitForIdle()
-        Thread.sleep(300)
+        Thread.sleep(400)
         save("01a-event-editor-below.png")
+        compose.onNodeWithTag("editor-title").performScrollTo()
+        compose.waitForIdle()
+        Thread.sleep(200)
         tap("editor-save")
         await("month-screen")
         save("02-month.png")
