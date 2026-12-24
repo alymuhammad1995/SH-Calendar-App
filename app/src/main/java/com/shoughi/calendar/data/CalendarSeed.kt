@@ -35,6 +35,9 @@ object CalendarSeed {
                 )
             )
         }
+        // An install from before the row was renamed keeps the old name otherwise, and the occasions
+        // would look like they had been lost: the screen finds them by name.
+        dao.rename(HijriOccasions.FORMER_CALENDAR_NAME, HijriOccasions.CALENDAR_NAME)
         if (dao.all().none { it.name == HijriOccasions.CALENDAR_NAME }) {
             dao.insert(
                 CalendarEntity(

@@ -26,6 +26,9 @@ interface CalendarDao {
     @Query("SELECT * FROM calendars WHERE id = :id")
     suspend fun byId(id: Long): CalendarEntity?
 
+    @Query("UPDATE calendars SET name = :to WHERE name = :from")
+    suspend fun rename(from: String, to: String)
+
     @Query("DELETE FROM calendars")
     suspend fun deleteAll()
 

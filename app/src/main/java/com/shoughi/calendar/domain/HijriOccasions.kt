@@ -32,7 +32,16 @@ object HijriOccasions {
     )
 
     /** What the calendar is called when it is a row he can hide like any other. */
-    const val CALENDAR_NAME = "المناسبات الهجرية"
+    /**
+     * The row this set lives in, named in his own words.
+     *
+     * He asked for «المناسبات الدينية والوطنية»; the row said الهجرية, which is accurate and is not
+     * what he asked for. The occasions themselves did not change.
+     */
+    const val CALENDAR_NAME = "المناسبات الدينية"
+
+    /** What that row was called before it was renamed, so an install that already has it follows. */
+    const val FORMER_CALENDAR_NAME = "المناسبات الهجرية"
 
     /**
      * The occasions of one Hijri year as Gregorian dates. A day that the tables do not have in that
