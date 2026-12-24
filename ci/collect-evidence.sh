@@ -23,6 +23,13 @@ for name in $NAMES; do
   kept="$OUT/$name.png"
   size=$(stat -c%s "$kept" 2>/dev/null || echo 0)
   if [ "$size" -lt 1000 ]; then
+    # The tour keeps a second copy in the app's internal files folder, which run-as reads as the
+    # app's own uid. It only exists while the app is installed, which is why the gradle task above
+    # is told to leave the APKs in place.
+    adb exec-out run-as com.shoughi.calendar cat "files/evidence/$name.png" > "$kept" 2>/dev/null || true
+  fi
+  size=$(stat -c%s "$kept" 2>/dev/null || echo 0)
+  if [ "$size" -lt 1000 ]; then
     adb exec-out run-as com.shoughi.calendar cat "$EVIDENCE/$name.png" > "$kept" 2>/dev/null || true
   fi
 done
