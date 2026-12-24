@@ -78,6 +78,17 @@ jobs:
             profile: Nexus 10
             screen: large
             only: 34-large
+          # His own phone: the system in English, the app in Arabic, the dark theme. The frames he
+          # is shown come from this level, and the language tests run here, where the fault he found
+          # actually happens.
+          - api: 36
+            arch: x86_64
+            target: default
+            profile: pixel_5
+            screen: dark-en
+            only: 36-dark
+            theme: dark
+            emulator_options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -prop persist.sys.locale=en-US
     steps:
       - uses: actions/checkout@v4
       - name: This level was not asked for
@@ -129,7 +140,7 @@ jobs:
           disable-animations: true
           # A cold API 24 image can take longer than the default boot wait to come up.
           emulator-boot-timeout: 900
-          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          emulator-options: ${{ matrix.emulator_options || '-no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim' }}
           script: |
             set +e
             echo "0. the phone is awake, unlocked, and its keyboard comes up"
@@ -177,7 +188,7 @@ jobs:
             # outlive the suite that took them.
             # One line, no continuation: the action runs each line as its own `sh -c`, so a trailing
             # backslash was handed to gradle as a task named "\".
-            ./gradlew :app:connectedDebugAndroidTest --no-daemon -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true || STATUS=$?
+            ./gradlew :app:connectedDebugAndroidTest --no-daemon -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true -Pandroid.testInstrumentationRunnerArguments.theme=${{ matrix.theme || 'auto' }} || STATUS=$?
             # When something fails, what the phone was showing and what it logged is the evidence.
             adb exec-out screencap -p > app/build/gate1/screen.png 2>/dev/null || true
             adb logcat -d > app/build/gate1/logcat.txt 2>/dev/null || true

@@ -98,8 +98,25 @@ class ScreensTourTest {
         await("month-screen")
     }
 
+    /**
+     * The theme the frames are taken in.
+     *
+     * The ten frames used to be whatever the emulator happened to be set to, which was the light
+     * theme on an Arabic phone. He reads the app in the dark theme on a phone whose system language
+     * is English, so that is the profile the frames have to be taken in: `-e theme dark` asks for it,
+     * and the app's own language stays Arabic because that is the app's default and his setting.
+     */
+    private val wantedTheme: String =
+        InstrumentationRegistry.getArguments().getString("theme") ?: "auto"
+
     @Test
     fun everyScreenPhotographed() {
+        if (wantedTheme == "dark") {
+            com.shoughi.calendar.ui.theme.ThemeSettings.set(
+                InstrumentationRegistry.getInstrumentation().targetContext,
+                com.shoughi.calendar.ui.theme.ThemeMode.DARK
+            )
+        }
         await("month-screen")
         compose.onNodeWithTag("add-event-fab").performClick()
         await("quick-add-field", 10_000)
@@ -130,5 +147,12 @@ class ScreensTourTest {
         compose.waitForIdle()
         Thread.sleep(600)
         save("10-about.png")
+        if (wantedTheme == "dark") {
+            // Left as it was found: the tests after this one expect the phone's own appearance.
+            com.shoughi.calendar.ui.theme.ThemeSettings.set(
+                InstrumentationRegistry.getInstrumentation().targetContext,
+                com.shoughi.calendar.ui.theme.ThemeMode.AUTO
+            )
+        }
     }
 }
