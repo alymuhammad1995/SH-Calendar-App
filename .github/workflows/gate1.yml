@@ -9,10 +9,18 @@ name: Gate 1
 # the account's minutes are finite. A run that was not asked for is a run that cannot be afforded.
 on:
   workflow_dispatch:
+    inputs:
+      levels:
+        description: 'Comma-separated levels to run (36, or 34-small,35). Empty runs every level.'
+        required: false
+        default: ''
 
 jobs:
   gate1:
     name: API ${{ matrix.api }}${{ matrix.screen && format(' {0}', matrix.screen) || '' }}
+    # A whole run is ten emulators for ten minutes. One level answers a question about one test, and
+    # asking for that level is cheaper than reading nine reports that say the same thing.
+    if: ${{ inputs.levels == '' || contains(format(',{0},', inputs.levels), format(',{0},', matrix.only)) }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     strategy:
@@ -23,34 +31,42 @@ jobs:
             arch: x86
             target: default
             profile: pixel_5
+            only: 24
           - api: 26
             arch: x86
             target: default
             profile: pixel_5
+            only: 26
           - api: 29
             arch: x86
             target: default
             profile: pixel_5
+            only: 29
           - api: 31
             arch: x86_64
             target: default
             profile: pixel_5
+            only: 31
           - api: 33
             arch: x86_64
             target: default
             profile: pixel_5
+            only: 33
           - api: 35
             arch: x86_64
             target: default
             profile: pixel_5
+            only: 35
           - api: 36
             arch: x86_64
             target: default
             profile: pixel_5
+            only: 36
           - api: 37
             arch: x86_64
             target: default
             profile: pixel_5
+            only: 37
           # The same suite on a small phone and on a tablet: "any Android phone" is a size
           # question as much as a version one.
           - api: 34
@@ -58,11 +74,13 @@ jobs:
             target: default
             profile: Nexus 4
             screen: small
+            only: 34-small
           - api: 34
             arch: x86_64
             target: default
             profile: Nexus 10
             screen: large
+            only: 34-large
     steps:
       - uses: actions/checkout@v4
 
