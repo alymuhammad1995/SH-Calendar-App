@@ -125,7 +125,11 @@ internal fun EventEditorSheet(
     var repeatCount by remember { mutableStateOf(initial?.recurrenceCount ?: 10) }
     var repeatUntil by remember { mutableStateOf(initial?.until) }
     var untilPickerOpen by remember { mutableStateOf(false) }
-    var reminder by remember { mutableStateOf(initial?.reminders?.firstOrNull()) }
+    // Several reminders per event: ten minutes before and an hour before are both reasonable for
+    // the same appointment, and the app already schedules every one it is given.
+    var reminders by remember { mutableStateOf(initial?.reminders?.toSet() ?: emptySet()) }
+    var customReminderOpen by remember { mutableStateOf(false) }
+    var customReminder by remember { mutableStateOf(initial?.reminders?.maxOrNull() ?: 240) }
     var location by remember { mutableStateOf(initial?.location ?: "") }
     var note by remember { mutableStateOf(initial?.note ?: "") }
     var url by remember { mutableStateOf(initial?.url ?: "") }
@@ -441,19 +445,48 @@ internal fun EventEditorSheet(
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 FilterChip(
-                    selected = reminder == null,
-                    onClick = { reminder = null },
+                    selected = reminders.isEmpty(),
+                    onClick = { reminders = emptySet() },
                     label = { Text(stringResource(R.string.editor_no_reminder)) },
                     modifier = Modifier.testTag("editor-reminder-none")
                 )
-                listOf(0, 10, 30, 60, 120, 1440).forEach { minutes ->
-                    FilterChip(
-                        selected = reminder == minutes,
-                        onClick = { reminder = minutes },
-                        label = { Text(reminderLabel(minutes, arabic)) },
-                        modifier = Modifier.testTag("editor-reminder-$minutes")
-                    )
-                }
+                (listOf(0, 10, 30, 60, 120, 1440) + reminders.filter { it !in listOf(0, 10, 30, 60, 120, 1440) })
+                    .sortedDescending()
+                    .forEach { minutes ->
+                        FilterChip(
+                            selected = minutes in reminders,
+                            // Tapping one that is on takes it off: a chip is a switch, not a choice.
+                            onClick = {
+                                reminders = if (minutes in reminders) reminders - minutes
+                                else reminders + minutes
+                            },
+                            label = { Text(reminderLabel(minutes, arabic)) },
+                            modifier = Modifier.testTag("editor-reminder-$minutes")
+                        )
+                    }
+                FilterChip(
+                    selected = customReminderOpen,
+                    onClick = { customReminderOpen = !customReminderOpen },
+                    label = { Text(stringResource(R.string.editor_reminder_custom)) },
+                    modifier = Modifier.testTag("editor-reminder-custom")
+                )
+            }
+            if (customReminderOpen) {
+                // Any number of minutes, in the same shape as the clocks: one minus, one plus, and
+                // the chips above pick it up so he sees it among the rest.
+                StepRow(
+                    label = reminderLabel(customReminder, arabic),
+                    value = customReminder / 5,
+                    arabic = arabic,
+                    tag = "editor-reminder-custom-value",
+                    minimum = 1,
+                    maximum = 2880,
+                    onStep = { steps ->
+                        val previous = customReminder
+                        customReminder = steps * 5
+                        reminders = (reminders - previous) + customReminder
+                    }
+                )
             }
 
             SectionLabel(stringResource(R.string.editor_where))
@@ -524,7 +557,7 @@ internal fun EventEditorSheet(
                                 calendarId = calendarId,
                                 recurrence = recurrence,
                                 recurrenceBasis = basis,
-                                reminders = listOfNotNull(reminder),
+                                reminders = reminders.sortedDescending(),
                                 location = location.ifBlank { null },
                                 note = note.ifBlank { null },
                                 url = url.ifBlank { null },
@@ -670,8 +703,12 @@ private fun calendarLabel(calendar: CalendarInfo, arabic: Boolean): String = whe
 
 /** "١٠ دقايق قبل", "ساعة قبل", "يوم قبل" - the same words the reminder chips already use. */
 @Composable
-private fun reminderLabel(minutes: Int, arabic: Boolean): String = when (minutes) {
-    0 -> stringResource(R.string.reminder_at_time)
-    1440 -> stringResource(R.string.reminder_day_one)
+private fun reminderLabel(minutes: Int, arabic: Boolean): String = when {
+    minutes == 0 -> stringResource(R.string.reminder_at_time)
+    minutes == 1440 -> stringResource(R.string.reminder_day_one)
+    minutes % 1440 == 0 ->
+        stringResource(R.string.editor_days_before, DateNames.digits(minutes / 1440, arabic))
+    minutes % 60 == 0 ->
+        stringResource(R.string.editor_hours_before, DateNames.digits(minutes / 60, arabic))
     else -> stringResource(R.string.editor_minutes_before, DateNames.digits(minutes, arabic))
 }

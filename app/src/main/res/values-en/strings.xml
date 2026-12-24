@@ -226,6 +226,9 @@
     <string name="editor_ends_date">On a date</string>
     <string name="editor_repeat_times">Times</string>
     <string name="editor_ends_pick">Pick the date</string>
+    <string name="editor_reminder_custom">Custom time</string>
+    <string name="editor_hours_before">%1$s hour(s) before</string>
+    <string name="editor_days_before">%1$s day(s) before</string>
     <string name="editor_quick_add">Quick add</string>
     <string name="update_title">Version %1$s is out</string>
     <string name="update_check_title">Update</string>

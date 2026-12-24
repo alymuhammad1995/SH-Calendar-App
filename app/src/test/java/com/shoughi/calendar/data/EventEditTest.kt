@@ -176,4 +176,29 @@ class EventEditTest {
         assertEquals(-1, event.recurrenceWeekOfMonth)
         assertEquals(LocalDate.of(2026, 12, 31), event.until)
     }
+
+    /** Several reminders, including one at the start and one the app has no chip for. */
+    @Test
+    fun severalRemindersIncludingTheStartAndACustomOne() = runBlocking {
+        val id = addOne()
+
+        repository.update(
+            id = id,
+            title = "طبيب",
+            start = LocalDateTime.of(2026, 1, 5, 9, 0),
+            durationMinutes = 60,
+            allDay = false,
+            calendarId = 1,
+            recurrence = Recurrence.NONE,
+            recurrenceBasis = RecurrenceBasis.GREGORIAN,
+            reminders = listOf(240, 1440, 0),
+            location = null,
+            note = null,
+            url = null
+        )
+
+        // Which reminder is stored where is an encoding detail; what matters is that all three
+        // come back, including one at the start and one the chips do not offer.
+        assertEquals(setOf(240, 1440, 0), repository.byId(id)!!.reminders.toSet())
+    }
 }

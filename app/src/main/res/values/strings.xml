@@ -226,6 +226,9 @@
     <string name="editor_ends_date">بتاريخ</string>
     <string name="editor_repeat_times">عدد المرات</string>
     <string name="editor_ends_pick">اختر التاريخ</string>
+    <string name="editor_reminder_custom">وقت مخصص</string>
+    <string name="editor_hours_before">%1$s ساعات قبل</string>
+    <string name="editor_days_before">%1$s يوم قبل</string>
     <string name="editor_quick_add">كتابة سريعة</string>
     <string name="update_title">إصدار جديد %1$s</string>
     <string name="update_check_title">التحديث</string>
