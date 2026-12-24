@@ -262,7 +262,16 @@ fun MonthScreenContent(
 
             val selectedTasks = tasksByDate[selectedDate].orEmpty()
                 .sortedWith(compareBy({ it.done }, { it.title }))
-            Column(modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())) {
+            // The viewport stops above the add button rather than scrolling under it: a day with two
+            // events is too short to scroll, so an inset at the end of the list would leave the second
+            // card sitting under the button with no way to move it.
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .padding(bottom = 76.dp)
+                    .verticalScroll(rememberScrollState())
+            ) {
                 if (selectedEvents.isEmpty() && selectedTasks.isEmpty()) {
                     Text(
                         text = stringResource(R.string.month_no_events),
@@ -276,7 +285,6 @@ fun MonthScreenContent(
                     }
                 }
                 selectedTasks.forEach { task -> TaskRow(task = task, arabic = arabic) }
-                Spacer(Modifier.height(72.dp))
             }
         }
 }

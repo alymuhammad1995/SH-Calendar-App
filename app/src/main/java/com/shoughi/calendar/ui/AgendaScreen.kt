@@ -101,7 +101,8 @@ fun AgendaScreenContent(
             EmptyAgenda(modifier = Modifier.fillMaxSize().testTag("agenda-empty"))
         } else {
             LazyColumn(
-                modifier = Modifier.fillMaxSize().testTag("agenda-list"),
+                // The list ends above the add button: a row drawn under it reads as a clipped row.
+                modifier = Modifier.fillMaxSize().padding(bottom = 76.dp).testTag("agenda-list"),
                 contentPadding = PaddingValues(
                     start = 10.dp,
                     end = 10.dp,

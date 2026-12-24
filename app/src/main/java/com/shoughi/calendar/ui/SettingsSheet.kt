@@ -407,9 +407,9 @@ fun SettingsSheet(
                     )
                 }
             }
-            // The one line he needs the first time: Google's "unverified app" screen is expected,
-            // and without this sentence it reads as the app being broken.
-            Footnote(stringResource(R.string.google_unverified_note), tag = "google-note")
+            // No note about Google's "unverified app" screen: the app carries no explanatory prose,
+            // and the sentence mixed Arabic with the English button names, which reads scrambled in
+            // a right-to-left line. The Google screen speaks for itself.
             // What the last sync did, in counts rather than a sentence.
             if (syncStatus != null) Footnote(syncStatus, tag = "google-sync-status")
         }

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -44,6 +45,9 @@ val HourRowHeight: Dp = 52.dp
  *  decides where the seven day columns start and end in both rows. */
 val HourGutterWidth: Dp = 44.dp
 
+/** How much room the add button needs at the bottom of a scrolling grid or list. */
+val FabClearance: Dp = 88.dp
+
 /** The hour labels on their own, outside the day columns, so they never eat a day's width. */
 @Composable
 fun HourGutter(arabic: Boolean, modifier: Modifier = Modifier) {
@@ -70,6 +74,10 @@ fun HourGutter(arabic: Boolean, modifier: Modifier = Modifier) {
                 )
             }
         }
+        // Room at the end of the day, so the last hours can be scrolled clear of the add button
+        // instead of living under it. The grid below carries the same room, so the labels stay
+        // beside their own hours when both are scrolled to the bottom.
+        Spacer(Modifier.height(FabClearance))
     }
 }
 
@@ -214,6 +222,8 @@ fun DayColumn(
                         )
                     }
                 }
+                // The same room as the gutter, so a block late in the day clears the add button.
+                Spacer(Modifier.height(FabClearance))
             }
             if (isToday) {
                 Box(
