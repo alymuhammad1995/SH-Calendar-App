@@ -153,21 +153,23 @@ jobs:
             # When something fails, what the phone was showing and what it logged is the evidence.
             adb exec-out screencap -p > app/build/gate1/screen.png 2>/dev/null || true
             adb logcat -d > app/build/gate1/logcat.txt 2>/dev/null || true
-            # The app's own captures: the screenshots the tour and the other tests took while running.
-            # The app's own captures. adb pull cannot read another app's external folder on newer
-            # API levels and it failed silently, so the files are read through run-as, which works
-            # because the build under test is debuggable.
+            # The app's own captures: the screenshots the tour and the other tests took while
+            # running. They are written to the app's external files folder, and the loop that used to
+            # read "files/evidence" looked in the app's internal folder instead, where nothing is
+            # ever written: every run kept ten 46-byte files and the logcat transport below was the
+            # only way to see anything. Pull the folder, then read any file that is missing or a stub
+            # through run-as on the absolute path, which the app's own uid can always read.
             mkdir -p app/build/gate1/evidence
-            adb exec-out run-as com.shoughi.calendar cat files/evidence/01-event-editor.png > app/build/gate1/evidence/01-event-editor.png 2>/dev/null || true
-            adb exec-out run-as com.shoughi.calendar cat files/evidence/02-month.png > app/build/gate1/evidence/02-month.png 2>/dev/null || true
-            adb exec-out run-as com.shoughi.calendar cat files/evidence/03-week.png > app/build/gate1/evidence/03-week.png 2>/dev/null || true
-            adb exec-out run-as com.shoughi.calendar cat files/evidence/04-day.png > app/build/gate1/evidence/04-day.png 2>/dev/null || true
-            adb exec-out run-as com.shoughi.calendar cat files/evidence/05-year.png > app/build/gate1/evidence/05-year.png 2>/dev/null || true
-            adb exec-out run-as com.shoughi.calendar cat files/evidence/06-agenda.png > app/build/gate1/evidence/06-agenda.png 2>/dev/null || true
-            adb exec-out run-as com.shoughi.calendar cat files/evidence/07-settings.png > app/build/gate1/evidence/07-settings.png 2>/dev/null || true
-            adb exec-out run-as com.shoughi.calendar cat files/evidence/08-google-sync.png > app/build/gate1/evidence/08-google-sync.png 2>/dev/null || true
-            adb exec-out run-as com.shoughi.calendar cat files/evidence/09-widget-style.png > app/build/gate1/evidence/09-widget-style.png 2>/dev/null || true
-            adb exec-out run-as com.shoughi.calendar cat files/evidence/10-about.png > app/build/gate1/evidence/10-about.png 2>/dev/null || true
+            EVIDENCE=/sdcard/Android/data/com.shoughi.calendar/files/evidence
+            adb shell ls -la "$EVIDENCE" || true
+            adb pull "$EVIDENCE/." app/build/gate1/evidence/ || true
+            for name in 01-event-editor 02-month 03-week 04-day 05-year 06-agenda 07-settings 08-google-sync 09-widget-style 10-about; do
+              kept="app/build/gate1/evidence/$name.png"
+              size=$(stat -c%s "$kept" 2>/dev/null || echo 0)
+              if [ "$size" -lt 1000 ]; then
+                adb exec-out run-as com.shoughi.calendar cat "$EVIDENCE/$name.png" > "$kept" 2>/dev/null || true
+              fi
+            done
             ls -la app/build/gate1/evidence || true
             ls -la app/build/gate1 || true
             exit ${STATUS:-0}
