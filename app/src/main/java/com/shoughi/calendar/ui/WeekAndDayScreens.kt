@@ -54,6 +54,8 @@ fun WeekScreenContent(
     onSelectDay: (LocalDate) -> Unit = {},
     onEventClick: (Long, LocalDate) -> Unit = { _, _ -> },
     onEventTimeChanged: (Long, java.time.LocalDateTime, Int) -> Unit = { _, _, _ -> },
+    /** A hold and drag on empty space asks for an event at that time. */
+    onCreateRange: (java.time.LocalDateTime, Int) -> Unit = { _, _ -> },
     onPreviousWeek: () -> Unit = {},
     onNextWeek: () -> Unit = {},
     modifier: Modifier = Modifier
@@ -203,6 +205,7 @@ fun WeekScreenContent(
                     date = day,
                     onEventClick = { id -> onEventClick(id, day) },
                     onEventTimeChanged = onEventTimeChanged,
+                    onCreateRange = { start, length -> onCreateRange(start, length) },
                     modifier = Modifier
                         .weight(1f)
                         .testTag("day-column-$index")
@@ -247,6 +250,8 @@ fun DayScreenContent(
     primaryCalendar: PrimaryCalendar = PrimaryCalendar.GREGORIAN,
     onEventClick: (Long, LocalDate) -> Unit = { _, _ -> },
     onEventTimeChanged: (Long, java.time.LocalDateTime, Int) -> Unit = { _, _, _ -> },
+    /** A hold and drag on empty space asks for an event at that time. */
+    onCreateRange: (java.time.LocalDateTime, Int) -> Unit = { _, _ -> },
     onPreviousDay: () -> Unit = {},
     onNextDay: () -> Unit = {},
     modifier: Modifier = Modifier
@@ -357,6 +362,7 @@ fun DayScreenContent(
                 date = date,
                 onEventClick = { id -> onEventClick(id, date) },
                 onEventTimeChanged = onEventTimeChanged,
+                onCreateRange = { start, length -> onCreateRange(start, length) },
                 modifier = Modifier.fillMaxSize()
             )
         }

@@ -225,6 +225,8 @@ fun CalendarScreen(
     // The editor is the way an event is made and the way it is changed: null means a new one, an id
     // means that event, filled in.
     var editorFor by remember { mutableStateOf<Long?>(null) }
+    // A new event drawn on the grid: where the drag began and how long it ran.
+    var newEventAt by remember { mutableStateOf<Pair<java.time.LocalDateTime, Int>?>(null) }
 
     // ---- the update check -------------------------------------------------------------------
     // It runs on every open, with no schedule behind it and nothing to press. What it finds is put
@@ -374,6 +376,13 @@ fun CalendarScreen(
             onSelect = { viewModel.select(it) },
             onEventClick = { id, _ -> editorFor = id; sheet = CalendarSheet.EDITOR },
             onEventTimeChanged = { id, start, duration -> viewModel.changeEventTime(id, start, duration) },
+            onCreateRange = { start, duration ->
+                // Drawing on empty space is the fastest way to a time he already knows: the editor
+                // opens on that slot with that length, and he only has to name it.
+                newEventAt = start to duration
+                editorFor = null
+                sheet = CalendarSheet.EDITOR
+            },
             onSelectDay = { viewModel.select(it); mode = 2 },
             onPreviousWeek = { viewModel.shiftWeek(-1) },
             onNextWeek = { viewModel.shiftWeek(1) },
@@ -533,7 +542,9 @@ fun CalendarScreen(
                         arabic = arabic,
                         calendars = calendarInfos,
                         initial = editing,
-                        startDate = selected,
+                        startDate = newEventAt?.first?.toLocalDate() ?: selected,
+                        startTime = newEventAt?.first?.toLocalTime() ?: java.time.LocalTime.of(9, 0),
+                        initialDuration = newEventAt?.second ?: 60,
                         primaryCalendar = viewModel.primaryCalendar,
                         hijriAdjustment = viewModel.hijriAdjustment,
                         firstDayOfWeek = viewModel.firstDayOfWeek,
@@ -627,6 +638,8 @@ fun CalendarScreenContent(
     onAdd: () -> Unit = {},
     onEventClick: (Long, LocalDate) -> Unit = { _, _ -> },
     onEventTimeChanged: (Long, java.time.LocalDateTime, Int) -> Unit = { _, _, _ -> },
+    /** A hold and drag on empty space in the week or day grid: where it began and how long it ran. */
+    onCreateRange: (java.time.LocalDateTime, Int) -> Unit = { _, _ -> },
     onPreviousWeek: () -> Unit = {},
     onNextWeek: () -> Unit = {},
     onPreviousDay: () -> Unit = {},
@@ -708,6 +721,10 @@ fun CalendarScreenContent(
                     hijriAdjustment = hijriAdjustment,
                     onSelectDay = onSelectDay,
                     onEventClick = onEventClick,
+                    // Without these two the grid drew its blocks and nothing moved: the gesture
+                    // existed and the week screen was never told who to hand it to.
+                    onEventTimeChanged = onEventTimeChanged,
+                    onCreateRange = onCreateRange,
                     onPreviousWeek = onPreviousWeek,
                     onNextWeek = onNextWeek,
                     modifier = Modifier.padding(horizontal = 8.dp)
@@ -719,6 +736,8 @@ fun CalendarScreenContent(
                 arabic = arabic,
                 hijriAdjustment = hijriAdjustment,
                 onEventClick = onEventClick,
+                onEventTimeChanged = onEventTimeChanged,
+                onCreateRange = onCreateRange,
                 onPreviousDay = onPreviousDay,
                 onNextDay = onNextDay,
                 modifier = Modifier.padding(horizontal = 12.dp)

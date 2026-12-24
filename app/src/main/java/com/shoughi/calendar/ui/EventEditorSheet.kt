@@ -88,6 +88,10 @@ internal fun EventEditorSheet(
     calendars: List<CalendarInfo>,
     initial: CalendarEvent?,
     startDate: LocalDate,
+    /** Where a new event begins, when it was drawn on the grid rather than opened from the button. */
+    startTime: LocalTime = LocalTime.of(9, 0),
+    /** How long a new event runs before he changes it. */
+    initialDuration: Int = 60,
     primaryCalendar: PrimaryCalendar = PrimaryCalendar.GREGORIAN,
     hijriAdjustment: Int = 0,
     firstDayOfWeek: DayOfWeek = DayOfWeek.SATURDAY,
@@ -97,15 +101,15 @@ internal fun EventEditorSheet(
     onQuickAdd: (() -> Unit)? = null,
     onCancel: () -> Unit
 ) {
-    val defaultStart = remember(initial, startDate) {
-        initial?.start ?: LocalDateTime.of(startDate, LocalTime.of(9, 0))
+    val defaultStart = remember(initial, startDate, startTime) {
+        initial?.start ?: LocalDateTime.of(startDate, startTime)
     }
     var title by remember { mutableStateOf(initial?.title ?: "") }
     var allDay by remember { mutableStateOf(initial?.allDay ?: false) }
     var day by remember { mutableStateOf(defaultStart.toLocalDate()) }
     var startHour by remember { mutableStateOf(defaultStart.hour) }
     var startMinute by remember { mutableStateOf(defaultStart.minute) }
-    var durationMinutes by remember { mutableStateOf(initial?.durationMinutes ?: 60) }
+    var durationMinutes by remember { mutableStateOf(initial?.durationMinutes ?: initialDuration) }
     var calendarId by remember {
         mutableStateOf(initial?.calendarId ?: calendars.firstOrNull { it.visible }?.id ?: 1L)
     }

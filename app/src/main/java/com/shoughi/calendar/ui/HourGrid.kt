@@ -41,6 +41,8 @@ import java.time.Duration
 
 val HourRowHeight: Dp = 52.dp
 
+
+
 /** The width the hour labels take. The week header and the week grid both use it, so one number
  *  decides where the seven day columns start and end in both rows. */
 val HourGutterWidth: Dp = 44.dp
@@ -126,6 +128,43 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.detectHo
 }
 
 /**
+ * Hold, then drag from one point to another. The same hold as [detectHoldThenDrag], but the two ends
+ * of the gesture are reported rather than the distance moved, because an empty-space drag is a
+ * range: where it began is the start of the event and where it ended is the end of it.
+ */
+private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.detectHoldThenSpan(
+    onSpan: (fromY: Float, toY: Float) -> Unit,
+    onEnd: () -> Unit
+) {
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false)
+        val holdMillis = viewConfiguration.longPressTimeoutMillis
+        var dragging = false
+        var toY = down.position.y
+        while (true) {
+            val event = awaitPointerEvent()
+            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+            if (!change.pressed) break
+            if (!dragging) {
+                val heldFor = change.uptimeMillis - down.uptimeMillis
+                if (heldFor >= holdMillis) {
+                    dragging = true
+                    onSpan(down.position.y, down.position.y)
+                } else if ((change.position - down.position).getDistance() > viewConfiguration.touchSlop) {
+                    return@awaitEachGesture
+                }
+            }
+            if (dragging) {
+                toY = change.position.y
+                change.consume()
+                onSpan(down.position.y, toY)
+            }
+        }
+        if (dragging) onEnd()
+    }
+}
+
+/**
  * A day column with an hour grid and its events placed by time, side by side when they overlap.
  *
  * An event can be dragged to a new time and pulled longer from its bottom edge. Both gestures wait
@@ -142,7 +181,12 @@ fun DayColumn(
     /** The current time, or null in a preview where the clock must not move. */
     clock: (() -> java.time.LocalTime)? = { java.time.LocalTime.now() },
     onEventClick: (Long) -> Unit = {},
-    onEventTimeChanged: (id: Long, start: java.time.LocalDateTime, durationMinutes: Int) -> Unit = { _, _, _ -> }
+    onEventTimeChanged: (id: Long, start: java.time.LocalDateTime, durationMinutes: Int) -> Unit = { _, _, _ -> },
+    /**
+     * A hold and drag on empty space: where it started and how long it ran. Null in a preview, where
+     * there is nothing to create an event in.
+     */
+    onCreateRange: ((start: java.time.LocalDateTime, durationMinutes: Int) -> Unit)? = null
 ) {
     val scroll = rememberScrollState()
     val density = androidx.compose.ui.platform.LocalDensity.current
@@ -152,6 +196,10 @@ fun DayColumn(
     }
     val hourRowPx = with(density) { HourRowHeight.toPx() }
     var drag by remember { mutableStateOf<EventDragState?>(null) }
+    // The empty-space drag in flight, in minutes from midnight: from where it began to where the
+    // finger is now. Nothing is written until the finger lifts.
+    var createFrom by remember { mutableStateOf<Float?>(null) }
+    var createTo by remember { mutableStateOf<Float?>(null) }
     // Where the current time sits on today's column, refreshed every half minute. Both Google and
     // Apple draw this line, and it is the first thing a person looks for when they open today.
     val isToday = date != null && clock != null && date == java.time.LocalDate.now()
@@ -205,7 +253,31 @@ fun DayColumn(
             } else emptySet()
             // Behind first, so the one carrying the title is painted on top of them.
             val drawing = if (covered.isEmpty()) events else events.filter { it.id in covered } + events.filter { it.id !in covered }
-            Column {
+            Column(
+                modifier = Modifier.pointerInput(date, onCreateRange) {
+                    if (date == null || onCreateRange == null) return@pointerInput
+                    detectHoldThenSpan(
+                        onSpan = { fromY, toY ->
+                            createFrom = fromY / hourRowPx * 60f
+                            createTo = toY / hourRowPx * 60f
+                        },
+                        onEnd = {
+                            val from = createFrom
+                            val to = createTo
+                            createFrom = null
+                            createTo = null
+                            if (from != null && to != null) {
+                                val (start, length) = EventDrag.createdRange(from, to)
+                                onCreateRange(
+                                    java.time.LocalDateTime.of(date, java.time.LocalTime.MIDNIGHT)
+                                        .plusMinutes(start.toLong()),
+                                    length
+                                )
+                            }
+                        }
+                    )
+                }
+            ) {
                 repeat(24) { hour ->
                     Box(
                         modifier = Modifier
@@ -224,6 +296,22 @@ fun DayColumn(
                 }
                 // The same room as the gutter, so a block late in the day clears the add button.
                 Spacer(Modifier.height(FabClearance))
+            }
+            // The stretch he is drawing on empty space, before it becomes anything.
+            val from = createFrom
+            val to = createTo
+            if (from != null && to != null) {
+                val (top, length) = EventDrag.createdRange(from, to)
+                Box(
+                    modifier = Modifier
+                        .offset(y = HourRowHeight * (top / 60f))
+                        .fillMaxWidth()
+                        .height((HourRowHeight * (length / 60f)).coerceAtLeast(20.dp))
+                        .padding(end = 1.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.30f))
+                        .testTag("create-preview")
+                )
             }
             if (isToday) {
                 Box(

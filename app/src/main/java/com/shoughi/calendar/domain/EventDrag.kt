@@ -34,6 +34,25 @@ object EventDrag {
         }
     }
 
+    /**
+     * A stretch drawn on empty space, turned into the event it would become: where it starts in
+     * minutes from midnight, and how long it runs. Both ends snap to the quarter hour, the drag may
+     * go either way, and the result is never shorter than one step or longer than the rest of the day.
+     */
+    fun createdRange(fromMinutes: Float, toMinutes: Float): Pair<Int, Int> {
+        val a = snap(fromMinutes)
+        val b = snap(toMinutes)
+        val start = minOf(a, b).coerceIn(0, DAY_MINUTES - STEP_MINUTES)
+        val length = kotlin.math.abs(b - a).coerceIn(STEP_MINUTES, DAY_MINUTES - start)
+        return start to length
+    }
+
+    /** A position in the grid, in minutes from midnight, snapped to the quarter hour it draws. */
+    fun snap(rawMinutes: Float): Int =
+        (Math.round(rawMinutes / STEP_MINUTES) * STEP_MINUTES).toInt().coerceIn(0, DAY_MINUTES)
+
+    private const val DAY_MINUTES = 24 * 60
+
     /** Resizing never goes below one step, and never runs past midnight. */
     fun resizedDuration(start: LocalDateTime, currentMinutes: Int, deltaMinutes: Int): Int {
         val midnight = start.toLocalDate().atStartOfDay().plusDays(1)
