@@ -31,6 +31,9 @@ class ScreensTourTest {
     @get:Rule
     val compose = createAndroidComposeRule<MainActivity>()
 
+    /** The frame before this one, so a frame that never changed cannot pass as a picture of a screen. */
+    private var lastFrame: ByteArray? = null
+
     private fun save(name: String) {
         compose.waitForIdle()
         // A reminder from an earlier test fires a heads-up banner over the top of the screen, and a
@@ -48,6 +51,18 @@ class ScreensTourTest {
             bitmap.compress(Bitmap.CompressFormat.PNG, 80, out)
             out.toByteArray()
         }
+        // The emulator's framebuffer sometimes hands back the frame before it. When that happened the
+        // tour saved five different screens as the same picture, and the run was green apart from a
+        // wait at the end: evidence that would have gone to him as proof of a screen it never showed.
+        // Two screens in one tour are never the same picture, so this fails the tour instead.
+        val previous = lastFrame
+        if (previous != null && previous.contentEquals(bytes)) {
+            throw AssertionError(
+                "the frame saved as $name is identical to the one before it: the phone did not draw a " +
+                    "new screen, so this picture is not evidence of anything"
+            )
+        }
+        lastFrame = bytes
         val dir = File(
             InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir(null),
             "evidence"
