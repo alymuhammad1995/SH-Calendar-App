@@ -90,6 +90,7 @@ jobs:
             # tipping the launcher into an ANR that swallowed the taps the tour needed; the other nine
             # levels still run all thirty-eight tests, and this one runs the two that need his profile.
             tests: frames
+            expected: 4
             emulator_options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 3072 -prop persist.sys.locale=en-US
     steps:
       - uses: actions/checkout@v4
@@ -213,9 +214,13 @@ jobs:
       # judged by what the tests themselves recorded, not by the step's exit code.
       - name: The gate is green only if every test passed
         if: ${{ always() && (inputs.levels == '' || contains(format(',{0},', inputs.levels), format(',{0},', matrix.only))) }}
+        env:
+          # The frames level runs two classes on purpose, so its count is its own. Every other level
+          # runs the whole suite, and a level that quietly ran less than that is red.
+          EXPECTED_TESTS: ${{ matrix.expected || 33 }}
         run: |
           python3 - <<'PY'
-          import glob, sys, xml.etree.ElementTree as ET
+          import glob, os, sys, xml.etree.ElementTree as ET
           files = [f for f in glob.glob('app/build/outputs/androidTest-results/**/*.xml', recursive=True)
                    if 'logcat' not in f]
           if not files:
@@ -237,8 +242,9 @@ jobs:
           # The XML counts a skipped test outside its own test count, so the two have to be added:
           # counting only the executed ones made a suite of 33 look like 32 and failed a green run.
           ran = tests + skipped
-          if ran < 33:
-              print(f'::error::only {ran} tests were recorded, and the suite has 33')
+          expected = int(os.environ.get('EXPECTED_TESTS') or 33)
+          if ran < expected:
+              print(f'::error::only {ran} tests were recorded, and this level should run {expected}')
               sys.exit(1)
           print('the gate is green on this API level')
           PY

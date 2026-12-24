@@ -152,6 +152,9 @@ class ScreensTourTest {
         // the tour photographed the settings sheet and never this one. It is photographed here, with
         // the occasion calendars in it, so the next complaint about it can be answered with pixels.
         closeSettings()
+        // The month page has to be back before the next sheet opens: the first frame of the calendars
+        // sheet had the settings sheet still sliding out behind it, which is a state nobody can reach.
+        await("month-screen")
         compose.onNodeWithTag("open-calendars").performClick()
         await("add-calendar")
         compose.waitForIdle()
