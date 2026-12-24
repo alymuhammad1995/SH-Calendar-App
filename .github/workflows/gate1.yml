@@ -59,11 +59,9 @@ jobs:
             target: default
             profile: pixel_5
             only: 36
-          - api: 37
-            arch: x86_64
-            target: default
-            profile: pixel_5
-            only: 37
+          # API 37 (Android 17) has no SDK platform yet: `sdkmanager --list` offers none, so the
+          # level cannot be built or booted at all, and a level that can only fail red would hide a
+          # real red beside it. Put it back the day Google publishes the platform.
           # The same suite on a small phone and on a tablet: "any Android phone" is a size
           # question as much as a version one.
           - api: 34
