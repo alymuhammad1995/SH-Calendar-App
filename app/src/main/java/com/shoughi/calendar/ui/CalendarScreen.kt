@@ -305,12 +305,9 @@ fun CalendarScreen(
         eventsWithOccasions.flatMap { event ->
             RecurrenceExpander.occurrences(
                 start = event.start,
-                recurrence = event.recurrence,
-                exceptions = event.exceptions,
+                spec = event.repeatSpec,
                 from = rangeStart,
                 to = rangeEnd,
-                until = event.until,
-                basis = event.recurrenceBasis,
                 hijriAdjustment = HijriAdjustmentSetting.get(context)
             )
                 .map { occurrence -> event.copy(start = occurrence) }
@@ -554,7 +551,12 @@ fun CalendarScreen(
                                 reminders = draft.reminders,
                                 location = draft.location,
                                 note = draft.note,
-                                url = draft.url
+                                url = draft.url,
+                                recurrenceInterval = draft.recurrenceInterval,
+                                recurrenceCount = draft.recurrenceCount,
+                                recurrenceWeekday = draft.recurrenceWeekday,
+                                recurrenceWeekOfMonth = draft.recurrenceWeekOfMonth,
+                                until = draft.until
                             )
                             sheet = CalendarSheet.NONE
                         },

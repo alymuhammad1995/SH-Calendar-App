@@ -28,6 +28,14 @@ data class EventEntity(
     val exceptions: String = "",
     /** Last date the series may occur on, ISO date, or null for no end. */
     val until: String? = null,
+    /** Every N days, weeks, months or years. One is the ordinary case. */
+    val recurrenceInterval: Int = 1,
+    /** How many occurrences the series may have, or null for no count. */
+    val recurrenceCount: Int? = null,
+    /** MONTHLY_WEEKDAY only: the weekday as ISO 1 (Monday) to 7 (Sunday). */
+    val recurrenceWeekday: Int? = null,
+    /** MONTHLY_WEEKDAY only: 1 to 4, or -1 for the last such weekday of the month. */
+    val recurrenceWeekOfMonth: Int? = null,
     /** The colour he picked for this event alone, or null to wear its calendar's colour. */
     val colorArgb: Long? = null,
     /** The event's id on Google's side once it is synced, or null for an event that lives here only. */

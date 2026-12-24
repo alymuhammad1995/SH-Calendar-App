@@ -5,6 +5,8 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.shoughi.calendar.domain.QuickEvent
 import com.shoughi.calendar.domain.Recurrence
+import com.shoughi.calendar.domain.RecurrenceBasis
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -139,5 +141,39 @@ class EventEditTest {
         val saved = repository.byId(id)!!
         assertTrue("a reminder survived being removed", saved.reminders.isEmpty())
         assertNull(saved.location)
+    }
+
+    /** The custom repeat: how often, which turn of the month, and where it stops. */
+    @Test
+    fun theRepeatRulesSurviveASave() = runBlocking {
+        val id = addOne()
+
+        repository.update(
+            id = id,
+            title = "آخر خميس",
+            start = LocalDateTime.of(2026, 1, 29, 9, 0),
+            durationMinutes = 60,
+            allDay = false,
+            calendarId = 1,
+            recurrence = Recurrence.MONTHLY_WEEKDAY,
+            recurrenceBasis = RecurrenceBasis.GREGORIAN,
+            reminders = emptyList(),
+            location = null,
+            note = null,
+            url = null,
+            recurrenceInterval = 2,
+            recurrenceCount = 6,
+            recurrenceWeekday = DayOfWeek.THURSDAY,
+            recurrenceWeekOfMonth = -1,
+            until = LocalDate.of(2026, 12, 31)
+        )
+
+        val event = repository.byId(id)!!
+        assertEquals(Recurrence.MONTHLY_WEEKDAY, event.recurrence)
+        assertEquals(2, event.recurrenceInterval)
+        assertEquals(6, event.recurrenceCount)
+        assertEquals(DayOfWeek.THURSDAY, event.recurrenceWeekday)
+        assertEquals(-1, event.recurrenceWeekOfMonth)
+        assertEquals(LocalDate.of(2026, 12, 31), event.until)
     }
 }

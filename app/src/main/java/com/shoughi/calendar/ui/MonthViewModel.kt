@@ -515,11 +515,16 @@ class MonthViewModel(application: Application) : AndroidViewModel(application) {
         reminders: List<Int>,
         location: String?,
         note: String?,
-        url: String?
+        url: String?,
+        recurrenceInterval: Int = 1,
+        recurrenceCount: Int? = null,
+        recurrenceWeekday: java.time.DayOfWeek? = null,
+        recurrenceWeekOfMonth: Int? = null,
+        until: java.time.LocalDate? = null
     ) {
         viewModelScope.launch {
             if (id == null) {
-                repository.add(
+                val saved = repository.add(
                     QuickEvent(
                         title = title,
                         start = start,
@@ -532,8 +537,13 @@ class MonthViewModel(application: Application) : AndroidViewModel(application) {
                     recurrence = recurrence,
                     reminders = reminders,
                     calendarId = calendarId,
-                    recurrenceBasis = recurrenceBasis
+                    recurrenceBasis = recurrenceBasis,
+                    recurrenceInterval = recurrenceInterval,
+                    recurrenceCount = recurrenceCount,
+                    recurrenceWeekday = recurrenceWeekday,
+                    recurrenceWeekOfMonth = recurrenceWeekOfMonth
                 )
+                if (until != null) repository.setUntil(saved, until)
             } else {
                 repository.update(
                     id = id,

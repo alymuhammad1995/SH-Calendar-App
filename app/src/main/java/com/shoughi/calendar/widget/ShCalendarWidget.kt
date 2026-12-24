@@ -66,12 +66,9 @@ class ShCalendarWidget : AppWidgetProvider() {
                 val color = calendars.firstOrNull { it.id == event.calendarId }?.colorArgb ?: DEFAULT_COLOR
                 RecurrenceExpander.occurrences(
                     start = event.start,
-                    recurrence = event.recurrence,
-                    exceptions = event.exceptions,
+                    spec = event.repeatSpec,
                     from = today.minusDays(1),
                     to = today.plusDays(2),
-                    until = event.until,
-                    basis = event.recurrenceBasis,
                     hijriAdjustment = com.shoughi.calendar.ui.HijriAdjustmentSetting.get(context)
                 ).map { start ->
                     WidgetEvent(

@@ -67,7 +67,10 @@ object Ics {
                 out.append("DESCRIPTION:").append(escape(it)).append("\r\n")
             }
             if (event.recurrence != "NONE") {
-                out.append("RRULE:FREQ=").append(event.recurrence)
+                // "The last Thursday of the month" is a monthly rule with a day in it; iCalendar has
+                // no frequency of its own for it, and a made-up one breaks the file for every reader.
+                val frequency = if (event.recurrence == "MONTHLY_WEEKDAY") "MONTHLY" else event.recurrence
+                out.append("RRULE:FREQ=").append(frequency)
                 event.until?.let { out.append(";UNTIL=").append(DATE.format(it)) }
                 out.append("\r\n")
             }

@@ -71,7 +71,12 @@ internal data class EventDraft(
     val reminders: List<Int>,
     val location: String?,
     val note: String?,
-    val url: String?
+    val url: String?,
+    val recurrenceInterval: Int = 1,
+    val recurrenceCount: Int? = null,
+    val recurrenceWeekday: java.time.DayOfWeek? = null,
+    val recurrenceWeekOfMonth: Int? = null,
+    val until: LocalDate? = null
 )
 
 @Composable
@@ -103,6 +108,23 @@ internal fun EventEditorSheet(
     }
     var recurrence by remember { mutableStateOf(initial?.recurrence ?: Recurrence.NONE) }
     var basis by remember { mutableStateOf(initial?.recurrenceBasis ?: RecurrenceBasis.GREGORIAN) }
+    var interval by remember { mutableStateOf(initial?.recurrenceInterval ?: 1) }
+    var weekday by remember {
+        mutableStateOf(initial?.recurrenceWeekday ?: defaultStart.toLocalDate().dayOfWeek)
+    }
+    var weekOfMonth by remember { mutableStateOf(initial?.recurrenceWeekOfMonth ?: -1) }
+    var endMode by remember {
+        mutableStateOf(
+            when {
+                initial?.recurrenceCount != null -> RepeatEnd.COUNT
+                initial?.until != null -> RepeatEnd.DATE
+                else -> RepeatEnd.NEVER
+            }
+        )
+    }
+    var repeatCount by remember { mutableStateOf(initial?.recurrenceCount ?: 10) }
+    var repeatUntil by remember { mutableStateOf(initial?.until) }
+    var untilPickerOpen by remember { mutableStateOf(false) }
     var reminder by remember { mutableStateOf(initial?.reminders?.firstOrNull()) }
     var location by remember { mutableStateOf(initial?.location ?: "") }
     var note by remember { mutableStateOf(initial?.note ?: "") }
@@ -242,6 +264,7 @@ internal fun EventEditorSheet(
                     Recurrence.DAILY to stringResource(R.string.repeat_daily),
                     Recurrence.WEEKLY to stringResource(R.string.repeat_weekly),
                     Recurrence.MONTHLY to stringResource(R.string.repeat_monthly),
+                    Recurrence.MONTHLY_WEEKDAY to stringResource(R.string.editor_repeat_monthly_weekday),
                     Recurrence.YEARLY to stringResource(R.string.repeat_yearly)
                 ).forEach { (rule, label) ->
                     FilterChip(
@@ -285,6 +308,130 @@ internal fun EventEditorSheet(
                         },
                         modifier = Modifier.testTag("editor-basis-hijri")
                     )
+                }
+            }
+
+            if (recurrence != Recurrence.NONE) {
+                // How often: "every two weeks" is one tap more than "every week", not a different
+                // kind of repeat.
+                StepRow(
+                    label = stringResource(everyLabel(recurrence)),
+                    value = interval,
+                    arabic = arabic,
+                    tag = "editor-interval",
+                    minimum = 1,
+                    maximum = 30,
+                    onStep = { interval = it }
+                )
+            }
+            if (recurrence == Recurrence.MONTHLY_WEEKDAY) {
+                // "The last Thursday": which day, and which of its turns in the month.
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    DayOfWeek.entries.forEach { day ->
+                        FilterChip(
+                            selected = weekday == day,
+                            onClick = { weekday = day },
+                            label = { Text(DateNames.weekday(day, arabic, short = true)) },
+                            modifier = Modifier.testTag("editor-weekday-${day.value}")
+                        )
+                    }
+                }
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    listOf(1, 2, 3, 4, -1).forEach { week ->
+                        FilterChip(
+                            selected = weekOfMonth == week,
+                            onClick = { weekOfMonth = week },
+                            label = {
+                                Text(
+                                    stringResource(
+                                        when (week) {
+                                            1 -> R.string.editor_week_first
+                                            2 -> R.string.editor_week_second
+                                            3 -> R.string.editor_week_third
+                                            4 -> R.string.editor_week_fourth
+                                            else -> R.string.editor_week_last
+                                        }
+                                    )
+                                )
+                            },
+                            modifier = Modifier.testTag("editor-week-$week")
+                        )
+                    }
+                }
+            }
+            if (recurrence != Recurrence.NONE) {
+                SectionLabel(stringResource(R.string.editor_repeat_ends))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    FilterChip(
+                        selected = endMode == RepeatEnd.NEVER,
+                        onClick = { endMode = RepeatEnd.NEVER },
+                        label = { Text(stringResource(R.string.editor_ends_never)) },
+                        modifier = Modifier.testTag("editor-ends-never")
+                    )
+                    FilterChip(
+                        selected = endMode == RepeatEnd.COUNT,
+                        onClick = { endMode = RepeatEnd.COUNT },
+                        label = { Text(stringResource(R.string.editor_ends_count)) },
+                        modifier = Modifier.testTag("editor-ends-count")
+                    )
+                    FilterChip(
+                        selected = endMode == RepeatEnd.DATE,
+                        onClick = { endMode = RepeatEnd.DATE; untilPickerOpen = true },
+                        label = { Text(stringResource(R.string.editor_ends_date)) },
+                        modifier = Modifier.testTag("editor-ends-date")
+                    )
+                }
+                if (endMode == RepeatEnd.COUNT) {
+                    StepRow(
+                        label = stringResource(R.string.editor_repeat_times),
+                        value = repeatCount,
+                        arabic = arabic,
+                        tag = "editor-repeat-count",
+                        minimum = 1,
+                        maximum = 99,
+                        onStep = { repeatCount = it }
+                    )
+                }
+                if (endMode == RepeatEnd.DATE) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable { untilPickerOpen = !untilPickerOpen }
+                            .padding(horizontal = 6.dp, vertical = 6.dp)
+                            .testTag("editor-repeat-until"),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = repeatUntil?.let {
+                                DateNames.weekday(it.dayOfWeek, arabic) + " " +
+                                    DateNames.digits(it.dayOfMonth, arabic) + " " +
+                                    DateNames.gregorianMonth(it.month, arabic) + " " +
+                                    DateNames.digits(it.year, arabic)
+                            } ?: stringResource(R.string.editor_ends_pick),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                    if (untilPickerOpen) {
+                        HijriDayPicker(
+                            selected = repeatUntil ?: day,
+                            primary = primaryCalendar,
+                            hijriAdjustment = hijriAdjustment,
+                            firstDayOfWeek = firstDayOfWeek,
+                            arabic = arabic,
+                            onPick = { repeatUntil = it; untilPickerOpen = false },
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+                        )
+                    }
                 }
             }
 
@@ -380,7 +527,14 @@ internal fun EventEditorSheet(
                                 reminders = listOfNotNull(reminder),
                                 location = location.ifBlank { null },
                                 note = note.ifBlank { null },
-                                url = url.ifBlank { null }
+                                url = url.ifBlank { null },
+                                recurrenceInterval = interval,
+                                recurrenceCount = if (endMode == RepeatEnd.COUNT) repeatCount else null,
+                                recurrenceWeekday =
+                                    if (recurrence == Recurrence.MONTHLY_WEEKDAY) weekday else null,
+                                recurrenceWeekOfMonth =
+                                    if (recurrence == Recurrence.MONTHLY_WEEKDAY) weekOfMonth else null,
+                                until = if (endMode == RepeatEnd.DATE) repeatUntil else null
                             )
                         )
                     }
@@ -405,6 +559,59 @@ private fun shiftedDuration(start: LocalDateTime, current: Int, deltaMinutes: In
     val end = start.plusMinutes(current.toLong()).plusMinutes(deltaMinutes.toLong())
     val minutes = Duration.between(start, end).toMinutes().toInt()
     return minutes.coerceAtLeast(5)
+}
+
+/** How a repeat ends: never, after a number of occurrences, or on a date. */
+private enum class RepeatEnd { NEVER, COUNT, DATE }
+
+/** "كل ٢ أسبوع": the unit is the repeat's own, so the sentence stays short. */
+private fun everyLabel(recurrence: Recurrence): Int = when (recurrence) {
+    Recurrence.DAILY -> R.string.editor_every_day
+    Recurrence.WEEKLY -> R.string.editor_every_week
+    Recurrence.MONTHLY, Recurrence.MONTHLY_WEEKDAY -> R.string.editor_every_month
+    else -> R.string.editor_every_year
+}
+
+/** A labelled number with one minus and one plus, the same shape as the two clocks. */
+@Composable
+private fun StepRow(
+    label: String,
+    value: Int,
+    arabic: Boolean,
+    tag: String,
+    minimum: Int,
+    maximum: Int,
+    onStep: (Int) -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f)
+        )
+        IconButton(
+            onClick = { onStep((value - 1).coerceAtLeast(minimum)) },
+            modifier = Modifier.testTag("$tag-down")
+        ) {
+            Text("−", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Text(
+            text = DateNames.digits(value, arabic),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.testTag("$tag-value")
+        )
+        IconButton(
+            onClick = { onStep((value + 1).coerceAtMost(maximum)) },
+            modifier = Modifier.testTag("$tag-up")
+        ) {
+            Text("+", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
 }
 
 @Composable

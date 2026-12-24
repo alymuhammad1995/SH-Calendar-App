@@ -3,6 +3,7 @@ package com.shoughi.calendar.data
 import com.shoughi.calendar.domain.QuickEvent
 import com.shoughi.calendar.domain.Recurrence
 import com.shoughi.calendar.domain.RecurrenceBasis
+import com.shoughi.calendar.domain.RecurrenceSpec
 import com.shoughi.calendar.domain.Reminders
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
@@ -30,8 +31,28 @@ data class CalendarEvent(
     /** Whether a monthly or yearly repeat counts Gregorian or Hijri months and years. */
     val recurrenceBasis: RecurrenceBasis = RecurrenceBasis.GREGORIAN,
     val exceptions: Set<LocalDate> = emptySet(),
-    val until: LocalDate? = null
-)
+    val until: LocalDate? = null,
+    /** Every N days, weeks, months or years. */
+    val recurrenceInterval: Int = 1,
+    /** How many occurrences the series may have, or null for no count. */
+    val recurrenceCount: Int? = null,
+    /** MONTHLY_WEEKDAY: which weekday, and which of its turns in the month. */
+    val recurrenceWeekday: java.time.DayOfWeek? = null,
+    val recurrenceWeekOfMonth: Int? = null
+) {
+    /** The series rules as one value, for whoever expands them. */
+    val repeatSpec: RecurrenceSpec
+        get() = RecurrenceSpec(
+            recurrence = recurrence,
+            basis = recurrenceBasis,
+            interval = recurrenceInterval,
+            count = recurrenceCount,
+            weekday = recurrenceWeekday,
+            weekOfMonth = recurrenceWeekOfMonth,
+            until = until,
+            exceptions = exceptions
+        )
+}
 
 class EventRepository(private val dao: EventDao, private val zone: ZoneId = ZoneId.systemDefault()) {
 
@@ -43,7 +64,11 @@ class EventRepository(private val dao: EventDao, private val zone: ZoneId = Zone
         reminders: List<Int> = listOf(event.reminderMinutesBefore),
         calendarId: Long = 1,
         recurrenceBasis: RecurrenceBasis = RecurrenceBasis.GREGORIAN,
-        colorArgb: Long? = null
+        colorArgb: Long? = null,
+        recurrenceInterval: Int = 1,
+        recurrenceCount: Int? = null,
+        recurrenceWeekday: java.time.DayOfWeek? = null,
+        recurrenceWeekOfMonth: Int? = null
     ): Long = dao.insert(
         EventEntity(
             title = event.title,
@@ -59,7 +84,11 @@ class EventRepository(private val dao: EventDao, private val zone: ZoneId = Zone
             extraReminders = Reminders.encode(reminders.drop(1)),
             calendarId = calendarId,
             recurrence = recurrence.name,
-            recurrenceBasis = recurrenceBasis.key
+            recurrenceBasis = recurrenceBasis.key,
+            recurrenceInterval = recurrenceInterval,
+            recurrenceCount = recurrenceCount,
+            recurrenceWeekday = recurrenceWeekday?.value,
+            recurrenceWeekOfMonth = recurrenceWeekOfMonth
         )
     )
 
@@ -82,7 +111,12 @@ class EventRepository(private val dao: EventDao, private val zone: ZoneId = Zone
         reminders: List<Int>,
         location: String?,
         note: String?,
-        url: String?
+        url: String?,
+        recurrenceInterval: Int = 1,
+        recurrenceCount: Int? = null,
+        recurrenceWeekday: java.time.DayOfWeek? = null,
+        recurrenceWeekOfMonth: Int? = null,
+        until: LocalDate? = null
     ) {
         val current = dao.byId(id) ?: return
         dao.update(
@@ -94,6 +128,11 @@ class EventRepository(private val dao: EventDao, private val zone: ZoneId = Zone
                 calendarId = calendarId,
                 recurrence = recurrence.name,
                 recurrenceBasis = recurrenceBasis.key,
+                recurrenceInterval = recurrenceInterval,
+                recurrenceCount = recurrenceCount,
+                recurrenceWeekday = recurrenceWeekday?.value,
+                recurrenceWeekOfMonth = recurrenceWeekOfMonth,
+                until = until?.toString(),
                 reminderMinutesBefore = reminders.firstOrNull(),
                 extraReminders = Reminders.encode(reminders.drop(1)),
                 location = location,
@@ -126,6 +165,9 @@ class EventRepository(private val dao: EventDao, private val zone: ZoneId = Zone
             )
         )
     }
+
+    /** Ends a series on a date. A new event has no row to copy, so its end is written here. */
+    suspend fun setUntil(id: Long, until: LocalDate) = dao.setUntil(id, until.toString())
 
     /** A drag or a resize: the event keeps its identity, its title and its reminders. */
     suspend fun moveTo(id: Long, start: LocalDateTime, durationMinutes: Int) =
@@ -172,6 +214,10 @@ class EventRepository(private val dao: EventDao, private val zone: ZoneId = Zone
         recurrenceBasis = event.recurrenceBasis.key,
         exceptions = event.exceptions.joinToString(",") { it.toString() },
         until = event.until?.toString(),
+        recurrenceInterval = event.recurrenceInterval,
+        recurrenceCount = event.recurrenceCount,
+        recurrenceWeekday = event.recurrenceWeekday?.value,
+        recurrenceWeekOfMonth = event.recurrenceWeekOfMonth,
         colorArgb = event.colorArgb
     )
 
@@ -192,6 +238,10 @@ class EventRepository(private val dao: EventDao, private val zone: ZoneId = Zone
         exceptions = exceptions.split(',').filter { it.isNotBlank() }.mapNotNull {
             runCatching { LocalDate.parse(it) }.getOrNull()
         }.toSet(),
-        until = until?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        until = until?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
+        recurrenceInterval = recurrenceInterval,
+        recurrenceCount = recurrenceCount,
+        recurrenceWeekday = recurrenceWeekday?.let { java.time.DayOfWeek.of(it) },
+        recurrenceWeekOfMonth = recurrenceWeekOfMonth
     )
 }
