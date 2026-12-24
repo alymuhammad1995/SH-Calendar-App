@@ -211,4 +211,17 @@
     <string name="editor_edit">تعديل الموعد</string>
     <string name="editor_minutes_before">%1$s دقايق قبل</string>
     <string name="editor_quick_add">كتابة سريعة</string>
+    <string name="update_title">إصدار جديد %1$s</string>
+    <string name="update_check_title">التحديث</string>
+    <string name="update_message">فيه نسخة أحدث من التطبيق. هتنزّل جوه التطبيق وبعدين تفتح شاشة التثبيت.</string>
+    <string name="update_downloading">بنزّل التحديث…</string>
+    <string name="update_now">تحديث الآن</string>
+    <string name="update_later">لاحقاً</string>
+    <string name="update_latest">أنت على آخر إصدار.</string>
+    <string name="update_unreachable">مش قادر أوصل للسيرفر دلوقتي.</string>
+    <string name="update_rate_limited">السيرفر رافض الطلبات دلوقتي. جرّب بعد شوية.</string>
+    <string name="update_check_now">تحقق الآن</string>
+    <string name="update_failed">التنزيل لم يكتمل. جرّب تاني.</string>
+    <string name="update_permission">التثبيت محتاج إذن من الإعدادات.</string>
+    <string name="update_new_notification">فيه إصدار أحدث. افتح التطبيق للتحديث.</string>
 </resources>

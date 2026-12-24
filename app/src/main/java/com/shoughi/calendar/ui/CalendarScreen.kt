@@ -27,6 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -220,6 +221,57 @@ fun CalendarScreen(
     // means that event, filled in.
     var editorOpen by remember { mutableStateOf(false) }
     var editorFor by remember { mutableStateOf<Long?>(null) }
+
+    // ---- the update check -------------------------------------------------------------------
+    // It runs on every open, with no schedule behind it and nothing to press. What it finds is put
+    // in front of him in one small window; what it cannot find out is said plainly rather than
+    // shown as "you are up to date", which is a claim the app has not earned.
+    var updateRelease by remember { mutableStateOf<com.shoughi.calendar.domain.UpdateVersion.Release?>(null) }
+    var updateProgress by remember { mutableStateOf<Int?>(null) }
+    var updateNotice by remember { mutableStateOf<String?>(null) }
+    var updateOpen by remember { mutableStateOf(false) }
+
+    suspend fun offerUpdate() {
+        val answer = com.shoughi.calendar.data.UpdateChecker.check(
+            com.shoughi.calendar.data.UpdateChecker.versionName(context)
+        )
+        if (answer.release != null) {
+            updateRelease = answer.release
+            updateNotice = null
+            updateOpen = true
+            com.shoughi.calendar.data.UpdateInstaller.notify(
+                context,
+                answer.release.version,
+                context.getString(R.string.update_new_notification)
+            ) {}
+        } else {
+            updateRelease = null
+            updateNotice = when (answer.status) {
+                com.shoughi.calendar.data.UpdateChecker.RATE_LIMITED -> context.getString(R.string.update_rate_limited)
+                com.shoughi.calendar.data.UpdateChecker.UNREACHABLE -> context.getString(R.string.update_unreachable)
+                else -> context.getString(R.string.update_latest)
+            }
+            updateOpen = true
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        val answer = com.shoughi.calendar.data.UpdateChecker.onOpen(
+            context,
+            com.shoughi.calendar.data.UpdateChecker.versionName(context)
+        )
+        val release = answer.release
+        if (release != null) {
+            updateRelease = release
+            updateNotice = null
+            updateOpen = true
+            com.shoughi.calendar.data.UpdateInstaller.notify(
+                context,
+                release.version,
+                context.getString(R.string.update_new_notification)
+            ) {}
+        }
+    }
     // Fully expanded from the moment it opens. At half height the sheet grew under the thumb the
     // first time anything scrolled, which moves every button a person is about to press.
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -445,7 +497,8 @@ fun CalendarScreen(
                 onImportIcs = {
                     icsImport?.launch(arrayOf("text/calendar", "text/x-vcalendar", "text/plain", "*/*"))
                 },
-                version = com.shoughi.calendar.BuildConfig.VERSION_NAME
+                version = com.shoughi.calendar.BuildConfig.VERSION_NAME,
+                onCheckForUpdate = { scope.launch { offerUpdate() } }
             )
         }
     }
@@ -514,6 +567,39 @@ fun CalendarScreen(
                 onCancel = { editorOpen = false }
             )
         }
+    }
+
+    if (updateOpen) {
+        UpdateDialog(
+            version = updateRelease?.version.orEmpty(),
+            progress = updateProgress,
+            notice = updateNotice,
+            onUpdateNow = {
+                val release = updateRelease
+                if (release != null) {
+                    if (com.shoughi.calendar.data.UpdateInstaller.needsInstallPermission(context)) {
+                        // The permission lives in the phone's settings; the download starts the
+                        // moment he comes back with it on.
+                        updateNotice = context.getString(R.string.update_permission)
+                        runCatching { context.startActivity(com.shoughi.calendar.data.UpdateInstaller.permissionIntent(context)) }
+                    } else {
+                        scope.launch {
+                            updateProgress = 0
+                            val file = com.shoughi.calendar.data.UpdateChecker.download(context, release) { percent ->
+                                updateProgress = percent
+                            }
+                            updateProgress = null
+                            if (file != null && com.shoughi.calendar.data.UpdateInstaller.install(context, file)) {
+                                updateOpen = false
+                            } else {
+                                updateNotice = context.getString(R.string.update_failed)
+                            }
+                        }
+                    }
+                }
+            },
+            onLater = { updateOpen = false }
+        )
     }
 
     if (showSheet) {

@@ -211,4 +211,17 @@
     <string name="editor_edit">Edit event</string>
     <string name="editor_minutes_before">%1$s min before</string>
     <string name="editor_quick_add">Quick add</string>
+    <string name="update_title">Version %1$s is out</string>
+    <string name="update_check_title">Update</string>
+    <string name="update_message">A newer version is available. It downloads inside the app, then the install screen opens.</string>
+    <string name="update_downloading">Downloading the update…</string>
+    <string name="update_now">Update now</string>
+    <string name="update_later">Later</string>
+    <string name="update_latest">You are on the latest version.</string>
+    <string name="update_unreachable">Could not reach the server.</string>
+    <string name="update_rate_limited">The server is refusing requests for now. Try again later.</string>
+    <string name="update_check_now">Check now</string>
+    <string name="update_failed">The download did not complete. Try again.</string>
+    <string name="update_permission">Installing needs permission in settings.</string>
+    <string name="update_new_notification">A newer version is out. Open the app to update.</string>
 </resources>

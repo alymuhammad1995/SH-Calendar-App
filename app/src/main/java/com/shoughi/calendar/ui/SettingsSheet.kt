@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.Brightness4
 import androidx.compose.material.icons.filled.Brightness7
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Contrast
 import androidx.compose.material.icons.filled.DateRange
@@ -100,6 +101,8 @@ fun SettingsSheet(
     onImportIcs: () -> Unit = {},
     /** The app's version, shown in About. Empty leaves the line out rather than showing a dash. */
     version: String = "",
+    /** Asked from here, the check answers in its own window rather than on this row. */
+    onCheckForUpdate: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val arabic = language.arabic
@@ -350,6 +353,15 @@ fun SettingsSheet(
             // ---- about --------------------------------------------------------------------
             SectionHeader(stringResource(R.string.settings_about))
             SettingsCard {
+                SettingsRow(
+                    icon = Icons.Filled.Refresh,
+                    tint = TintTeal,
+                    label = stringResource(R.string.update_check_now),
+                    tag = "row-check-update",
+                    divider = true,
+                    chevron = false,
+                    onClick = onCheckForUpdate
+                )
                 SettingsRow(
                     icon = Icons.Filled.Info,
                     tint = inkTint(),
