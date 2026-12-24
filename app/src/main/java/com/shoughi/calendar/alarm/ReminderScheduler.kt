@@ -15,8 +15,16 @@ class ReminderScheduler(private val context: Context) {
      * Arms one reminder. [index] is the reminder's place in the event's sorted list, and it is what
      * keeps two reminders of the same event from replacing each other: the request code carries both.
      */
-    fun schedule(eventId: Long, index: Int, title: String, startAtMillis: Long, triggerAtMillis: Long) {
-        val pending = pendingIntent(eventId, index, title, startAtMillis)
+    fun schedule(
+        eventId: Long,
+        index: Int,
+        title: String,
+        startAtMillis: Long,
+        triggerAtMillis: Long,
+        calendarId: Long = 1,
+        sound: String? = null
+    ) {
+        val pending = pendingIntent(eventId, index, title, startAtMillis, calendarId, sound)
         val exactAllowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()
         if (exactAllowed) {
             alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pending)
@@ -30,8 +38,15 @@ class ReminderScheduler(private val context: Context) {
      * it sits beside the event's reminders instead of replacing one, and it posts the same
      * notification when it fires because it carries the same event, title and start.
      */
-    fun snooze(eventId: Long, title: String, startAtMillis: Long, delayMillis: Long = SNOOZE_DELAY_MS) {
-        val pending = pendingIntent(eventId, SNOOZE_INDEX, title, startAtMillis)
+    fun snooze(
+        eventId: Long,
+        title: String,
+        startAtMillis: Long,
+        calendarId: Long = 1,
+        sound: String? = null,
+        delayMillis: Long = SNOOZE_DELAY_MS
+    ) {
+        val pending = pendingIntent(eventId, SNOOZE_INDEX, title, startAtMillis, calendarId, sound)
         val trigger = System.currentTimeMillis() + delayMillis
         val exactAllowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()
         if (exactAllowed) {
@@ -79,11 +94,22 @@ class ReminderScheduler(private val context: Context) {
         const val SNOOZE_DELAY_MS = 10L * 60L * 1000L
     }
 
-    private fun pendingIntent(eventId: Long, index: Int, title: String, startAtMillis: Long): PendingIntent {
+    private fun pendingIntent(
+        eventId: Long,
+        index: Int,
+        title: String,
+        startAtMillis: Long,
+        calendarId: Long,
+        sound: String?
+    ): PendingIntent {
         val intent = Intent(context, ReminderReceiver::class.java).apply {
             putExtra(ReminderReceiver.EXTRA_EVENT_ID, eventId)
             putExtra(ReminderReceiver.EXTRA_TITLE, title)
             putExtra(ReminderReceiver.EXTRA_START_AT, startAtMillis)
+            // The calendar travels with the alarm: it is what decides which channel rings, and the
+            // receiver runs with no screen and no view model to ask.
+            putExtra(ReminderReceiver.EXTRA_CALENDAR_ID, calendarId)
+            putExtra(ReminderReceiver.EXTRA_SOUND, sound)
         }
         return PendingIntent.getBroadcast(
             context,

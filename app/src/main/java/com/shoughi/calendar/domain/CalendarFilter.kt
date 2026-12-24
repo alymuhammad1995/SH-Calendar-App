@@ -9,7 +9,9 @@ data class CalendarInfo(
     val colorArgb: Long,
     val visible: Boolean,
     /** Minutes before an event in this calendar reminds by default, or null for no reminder. */
-    val defaultReminderMinutes: Int? = 10
+    val defaultReminderMinutes: Int? = 10,
+    /** The ringtone this calendar's reminders make, SILENT, or null for the phone's own sound. */
+    val soundUri: String? = null
 )
 
 /**

@@ -27,12 +27,14 @@ class ReminderReceiver : BroadcastReceiver() {
         val title = intent.getStringExtra(EXTRA_TITLE) ?: localized.getString(R.string.app_name)
         val eventId = intent.getLongExtra(EXTRA_EVENT_ID, 0L)
         val startAt = intent.getLongExtra(EXTRA_START_AT, 0L)
+        val calendarId = intent.getLongExtra(EXTRA_CALENDAR_ID, 1L)
+        val sound = intent.getStringExtra(EXTRA_SOUND)
 
         // Snooze: take the reminder out of the shade and put the same one back ten minutes from now.
         // The alarm it arms posts this same notification when it fires, so nothing else has to know.
         if (intent.action == ACTION_SNOOZE) {
             NotificationManagerCompat.from(context).cancel(eventId.toInt())
-            ReminderScheduler(context).snooze(eventId, title, startAt)
+            ReminderScheduler(context).snooze(eventId, title, startAt, calendarId, sound)
             return
         }
         val body = if (startAt > 0) {
@@ -48,7 +50,12 @@ class ReminderReceiver : BroadcastReceiver() {
         } else {
             localized.getString(R.string.reminder_now)
         }
-        ensureChannel(localized)
+        val channel = ReminderChannels.ensure(
+            localized,
+            calendarId,
+            sound,
+            localized.getString(R.string.reminder_channel)
+        )
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
@@ -62,7 +69,7 @@ class ReminderReceiver : BroadcastReceiver() {
             Intent(context, MainActivity::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+        val notification = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_stat_calendar)
             .setContentTitle(title)
             .setContentText(body)
@@ -79,6 +86,8 @@ class ReminderReceiver : BroadcastReceiver() {
 
     companion object {
         const val CHANNEL_ID = "event_reminders"
+        const val EXTRA_CALENDAR_ID = "calendar_id"
+        const val EXTRA_SOUND = "calendar_sound"
 
         /** The action the notification's snooze button sends back to this receiver. */
         const val ACTION_SNOOZE = "com.shoughi.calendar.action.SNOOZE"

@@ -77,7 +77,7 @@ class MonthViewModel(application: Application) : AndroidViewModel(application) {
     /** The calendars themselves, so a screen can colour an event and hide a whole calendar. */
     val calendars: StateFlow<List<CalendarInfo>> = calendarDao.observeAll()
         .map { rows ->
-            rows.map { CalendarInfo(it.id, it.name, it.colorArgb, it.visible, it.defaultReminderMinutes) }
+            rows.map { CalendarInfo(it.id, it.name, it.colorArgb, it.visible, it.defaultReminderMinutes, it.soundUri) }
         }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
@@ -138,7 +138,7 @@ class MonthViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             val path = runCatching {
                 val calendars = calendarDao.all().map {
-                    CalendarInfo(it.id, it.name, it.colorArgb, it.visible, it.defaultReminderMinutes)
+                    CalendarInfo(it.id, it.name, it.colorArgb, it.visible, it.defaultReminderMinutes, it.soundUri)
                 }
                 val events = database.eventDao().all().map { repository.domainOf(it) }
                 val file = backupFile(context)
@@ -326,6 +326,11 @@ class MonthViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { calendarDao.setDefaultReminder(id, next) }
     }
 
+    /** The sound this calendar's reminders make: a ringtone uri, SILENT, or null for the default. */
+    fun setCalendarSound(id: Long, sound: String?) {
+        viewModelScope.launch { calendarDao.setSound(id, sound) }
+    }
+
     /** The default reminder for a calendar: minutes before, or null for none. */
     fun setCalendarDefaultReminder(id: Long, minutes: Int?) {
         viewModelScope.launch { calendarDao.setDefaultReminder(id, minutes) }
@@ -482,11 +487,14 @@ class MonthViewModel(application: Application) : AndroidViewModel(application) {
             // One alarm per reminder, in the sorted order the scheduler indexes by, and only for the
             // ones still in the future: a reminder set for ten minutes before an event that starts in
             // five minutes must not fire immediately.
+            val sound = calendarDao.byId(calendarId)?.soundUri
             remindersToUse.sorted().forEachIndexed { index, minutes ->
                 val trigger = parsed.start.minusMinutes(minutes.toLong())
                     .atZone(zone).toInstant().toEpochMilli()
                 if (trigger > System.currentTimeMillis()) {
-                    scheduler.schedule(id, index, parsed.title, startAt, trigger)
+                    scheduler.schedule(
+                        id, index, parsed.title, startAt, trigger, calendarId, sound
+                    )
                 }
             }
         }
@@ -580,13 +588,16 @@ class MonthViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    private fun armReminders(event: CalendarEvent) {
+    private suspend fun armReminders(event: CalendarEvent) {
         val zone = ZoneId.systemDefault()
         val startAt = event.start.atZone(zone).toInstant().toEpochMilli()
+        val sound = calendarDao.byId(event.calendarId)?.soundUri
         event.reminders.sorted().forEachIndexed { index, minutes ->
             val trigger = event.start.minusMinutes(minutes.toLong()).atZone(zone).toInstant().toEpochMilli()
             if (trigger > System.currentTimeMillis()) {
-                scheduler.schedule(event.id, index, event.title, startAt, trigger)
+                scheduler.schedule(
+                    event.id, index, event.title, startAt, trigger, event.calendarId, sound
+                )
             }
         }
     }

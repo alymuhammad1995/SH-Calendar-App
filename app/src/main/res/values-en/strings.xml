@@ -112,6 +112,8 @@
     <string name="delete_all">Every event in the series</string>
     <string name="settings_font">Font</string>
     <string name="calendars">Calendars</string>
+    <string name="calendar_sound_default">System sound</string>
+    <string name="calendar_sound_silent">No sound</string>
     <string name="calendar_add">Add a calendar</string>
     <string name="reminder_none">No reminder</string>
     <string name="view_month">Month</string>

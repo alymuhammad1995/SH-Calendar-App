@@ -20,7 +20,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.shoughi.calendar.domain.CalendarInfo
@@ -36,6 +38,7 @@ fun CalendarSwitcher(
     onToggle: (Long) -> Unit = {},
     onCycleColor: (Long) -> Unit = {},
     onCycleReminder: (Long) -> Unit = {},
+    onSetSound: (Long, String?) -> Unit = { _, _ -> },
     onAdd: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -45,6 +48,7 @@ fun CalendarSwitcher(
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface
         )
+        val tones = rememberCalendarTones()
         calendars.forEach { calendar ->
             Row(
                 modifier = Modifier
@@ -62,31 +66,51 @@ fun CalendarSwitcher(
                         .testTag("calendar-color-${calendar.id}")
                         .clickable { onCycleColor(calendar.id) }
                 )
-                Text(
-                    // The occasions calendar is stored under its Arabic name, which is the row's
-                    // identity; what it says on screen follows the app's language.
-                    text = when (calendar.name) {
-                        com.shoughi.calendar.domain.HijriOccasions.CALENDAR_NAME ->
-                            androidx.compose.ui.res.stringResource(com.shoughi.calendar.R.string.occasions_calendar)
-                        com.shoughi.calendar.domain.NationalOccasions.CALENDAR_NAME ->
-                            androidx.compose.ui.res.stringResource(com.shoughi.calendar.R.string.occasions_national)
-                        else -> calendar.name
-                    },
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                // How a new event in this calendar reminds, the way Google sets it per calendar.
-                TextButton(
-                    onClick = { onCycleReminder(calendar.id) },
-                    modifier = Modifier.testTag("calendar-reminder-${calendar.id}")
-                ) {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = reminderChipLabel(calendar.defaultReminderMinutes, arabic),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary
+                        // The occasions calendar is stored under its Arabic name, which is the row's
+                        // identity; what it says on screen follows the app's language.
+                        text = when (calendar.name) {
+                            com.shoughi.calendar.domain.HijriOccasions.CALENDAR_NAME ->
+                                androidx.compose.ui.res.stringResource(com.shoughi.calendar.R.string.occasions_calendar)
+                            com.shoughi.calendar.domain.NationalOccasions.CALENDAR_NAME ->
+                                androidx.compose.ui.res.stringResource(com.shoughi.calendar.R.string.occasions_national)
+                            else -> calendar.name
+                        },
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        // How a new event in this calendar reminds, the way Google sets it per calendar.
+                        TextButton(
+                            onClick = { onCycleReminder(calendar.id) },
+                            modifier = Modifier.testTag("calendar-reminder-${calendar.id}")
+                        ) {
+                            Text(
+                                text = reminderChipLabel(calendar.defaultReminderMinutes, arabic),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        // And what it sounds like when it does: the next tone in the phone's list.
+                        val tone = tones.firstOrNull { it.uri == calendar.soundUri } ?: tones.first()
+                        TextButton(
+                            onClick = {
+                                val index = tones.indexOfFirst { it.uri == calendar.soundUri }
+                                onSetSound(calendar.id, tones[(index + 1) % tones.size].uri)
+                            },
+                            modifier = Modifier.testTag("calendar-sound-${calendar.id}")
+                        ) {
+                            Text(
+                                text = tone.title,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
                 }
                 Switch(
                     checked = calendar.visible,
@@ -101,3 +125,35 @@ fun CalendarSwitcher(
     }
 }
 
+/** One choice in the ringtone list: a uri, or null for the phone's own notification sound. */
+internal data class CalendarTone(val uri: String?, val title: String)
+
+/**
+ * Every tone a calendar can be given: the phone's default, silence, and the notification sounds
+ * already on the phone. Cycling rather than a picker dialog keeps it to one tap, and the phone's own
+ * list means he hears the same tones everywhere else too.
+ */
+@Composable
+internal fun rememberCalendarTones(): List<CalendarTone> {
+    val context = LocalContext.current
+    val systemLabel = stringResource(com.shoughi.calendar.R.string.calendar_sound_default)
+    val silentLabel = stringResource(com.shoughi.calendar.R.string.calendar_sound_silent)
+    return androidx.compose.runtime.remember(context, systemLabel, silentLabel) {
+        val tones = mutableListOf(
+            CalendarTone(null, systemLabel),
+            CalendarTone(com.shoughi.calendar.alarm.ReminderChannels.SILENT, silentLabel)
+        )
+        // A phone can have no tones, and a cursor can fail; either way the two choices above stand.
+        runCatching {
+            val manager = android.media.RingtoneManager(context)
+            manager.getCursor()?.use { cursor ->
+                while (cursor.moveToNext()) {
+                    val uri = manager.getRingtoneUri(cursor.position)?.toString() ?: continue
+                    val title = cursor.getString(android.media.RingtoneManager.TITLE_COLUMN_INDEX) ?: continue
+                    tones.add(CalendarTone(uri, title))
+                }
+            }
+        }
+        tones
+    }
+}

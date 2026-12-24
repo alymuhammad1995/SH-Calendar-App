@@ -18,7 +18,9 @@ class BootReceiver : BroadcastReceiver() {
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                val repository = EventRepository(CalendarDatabase.get(appContext).eventDao())
+                val database = CalendarDatabase.get(appContext)
+                val repository = EventRepository(database.eventDao())
+                val sounds = database.calendarDao().all().associate { it.id to it.soundUri }
                 val scheduler = ReminderScheduler(appContext)
                 val now = Instant.now()
                 repository.upcoming(now).forEach { event ->
@@ -27,7 +29,15 @@ class BootReceiver : BroadcastReceiver() {
                     event.reminders.sorted().forEachIndexed { index, minutes ->
                         val trigger = event.start.minusMinutes(minutes.toLong()).atZone(zone).toInstant()
                         if (trigger.isAfter(now)) {
-                            scheduler.schedule(event.id, index, event.title, startAt, trigger.toEpochMilli())
+                            scheduler.schedule(
+                                event.id,
+                                index,
+                                event.title,
+                                startAt,
+                                trigger.toEpochMilli(),
+                                event.calendarId,
+                                sounds[event.calendarId]
+                            )
                         }
                     }
                 }

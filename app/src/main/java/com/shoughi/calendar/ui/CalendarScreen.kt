@@ -516,6 +516,7 @@ fun CalendarScreen(
                 onToggle = viewModel::toggleCalendar,
                 onCycleColor = viewModel::cycleCalendarColor,
                 onCycleReminder = viewModel::cycleCalendarReminder,
+                onSetSound = viewModel::setCalendarSound,
                 onAdd = viewModel::addCalendar
             )
         }

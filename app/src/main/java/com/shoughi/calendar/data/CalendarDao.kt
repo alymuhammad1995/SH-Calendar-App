@@ -23,6 +23,9 @@ interface CalendarDao {
     @Query("UPDATE calendars SET defaultReminderMinutes = :minutes WHERE id = :id")
     suspend fun setDefaultReminder(id: Long, minutes: Int?)
 
+    @Query("UPDATE calendars SET soundUri = :sound WHERE id = :id")
+    suspend fun setSound(id: Long, sound: String?)
+
     @Query("SELECT * FROM calendars WHERE id = :id")
     suspend fun byId(id: Long): CalendarEntity?
 

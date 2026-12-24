@@ -20,5 +20,10 @@ data class CalendarEntity(
      * The Google calendar this one is linked to, or null when it lives only on the phone. The link is
      * what a sync follows: without it there is nothing to read from or write to.
      */
-    val googleCalendarId: String? = null
+    val googleCalendarId: String? = null,
+    /**
+     * The sound this calendar's reminders make: a ringtone uri, [com.shoughi.calendar.alarm.ReminderChannels.SILENT]
+     * for none, or null for the phone's own notification sound.
+     */
+    val soundUri: String? = null
 )
