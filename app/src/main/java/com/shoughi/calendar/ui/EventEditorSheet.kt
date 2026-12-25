@@ -101,6 +101,10 @@ internal fun EventEditorSheet(
     onDuplicate: (() -> Unit)? = null,
     /** Send the event as text: its day, its hours, where it is. */
     onShare: (() -> Unit)? = null,
+    /** The shapes he has kept, offered at the top so one tap fills the form. */
+    templates: List<com.shoughi.calendar.domain.EventTemplate> = emptyList(),
+    /** Keeping this form as a shape to make again. */
+    onSaveTemplate: ((com.shoughi.calendar.domain.EventTemplate) -> Unit)? = null,
     /** Writing it as a sentence is still the fastest way for a simple event, so it stays one tap away. */
     onQuickAdd: (() -> Unit)? = null,
     onCancel: () -> Unit
@@ -159,6 +163,54 @@ internal fun EventEditorSheet(
             .padding(top = 8.dp)
     ) {
         Column(modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+            if (templates.isNotEmpty() || onSaveTemplate != null) {
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    templates.forEach { template ->
+                        FilterChip(
+                            selected = false,
+                            onClick = {
+                                // The shape, not the day: the day he is already on stays his.
+                                title = template.name
+                                titleMissing = false
+                                durationMinutes = template.durationMinutes
+                                allDay = template.allDay
+                                calendarId = template.calendarId
+                                reminders = template.reminders.toSet()
+                                location = template.location.orEmpty()
+                                note = template.note.orEmpty()
+                                url = template.url.orEmpty()
+                            },
+                            label = { Text(template.name) },
+                            modifier = Modifier.testTag("editor-template-${template.name}")
+                        )
+                    }
+                    if (onSaveTemplate != null) {
+                        androidx.compose.material3.AssistChip(
+                            onClick = {
+                                val name = title.trim().ifBlank { null } ?: return@AssistChip
+                                onSaveTemplate(
+                                    com.shoughi.calendar.domain.EventTemplate(
+                                        name = name,
+                                        durationMinutes = durationMinutes,
+                                        allDay = allDay,
+                                        calendarId = calendarId,
+                                        reminders = reminders.sortedDescending(),
+                                        location = location.ifBlank { null },
+                                        note = note.ifBlank { null },
+                                        url = url.ifBlank { null }
+                                    )
+                                )
+                            },
+                            label = { Text(stringResource(R.string.editor_save_template)) },
+                            modifier = Modifier.testTag("editor-save-template")
+                        )
+                    }
+                }
+            }
             OutlinedTextField(
                 value = title,
                 onValueChange = { title = it; titleMissing = false },

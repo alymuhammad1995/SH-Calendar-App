@@ -417,6 +417,10 @@ fun CalendarScreen(
     val selected = viewModel.selectedDate
     var pendingDelete by remember { mutableStateOf<Pair<Long, LocalDate>?>(null) }
     var jumpOpen by remember { mutableStateOf(false) }
+    // The shapes he has kept, read once and updated when he saves one.
+    var templates by remember {
+        mutableStateOf(com.shoughi.calendar.domain.EventTemplates.get(context))
+    }
     // Deleting is a tap and a mistake; the event waits in the shade for a few seconds so it can be
     // taken back, which is kinder than asking "are you sure" before every delete.
     val snackbar = remember { androidx.compose.material3.SnackbarHostState() }
@@ -790,6 +794,10 @@ fun CalendarScreen(
                                 viewModel.duplicateEvent(event.id)
                                 sheet = CalendarSheet.NONE
                             }
+                        },
+                        templates = templates,
+                        onSaveTemplate = { template ->
+                            templates = com.shoughi.calendar.domain.EventTemplates.add(context, template)
                         },
                         onShare = editing?.let { event ->
                             {
