@@ -317,7 +317,28 @@ fun CalendarScreen(
     // with negative ids so nothing can mistake one for a row this app owns.
     val deviceOn = remember { DeviceCalendarSetting.get(context) }
     var deviceEvents by remember { mutableStateOf<List<com.shoughi.calendar.data.CalendarEvent>>(emptyList()) }
-    LaunchedEffect(deviceOn, rangeStart, expandedEnd, viewModel.visibleMonth) {
+    var deviceCalendars by remember { mutableStateOf<List<CalendarInfo>>(emptyList()) }
+    // Bumped when he switches one of the phone's calendars, so the events are read again.
+    var deviceRevision by remember { mutableIntStateOf(0) }
+    LaunchedEffect(deviceOn, deviceRevision) {
+        deviceCalendars = if (!deviceOn || !com.shoughi.calendar.data.DeviceCalendarReader.allowed(context)) {
+            emptyList()
+        } else {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                val hiddenCalendars = DeviceCalendarSetting.hidden(context)
+                com.shoughi.calendar.data.DeviceCalendarReader.calendars(context).map { device ->
+                    CalendarInfo(
+                        // Negative, so a phone calendar can never be mistaken for one of his own.
+                        id = -device.id,
+                        name = device.name,
+                        colorArgb = device.colorArgb,
+                        visible = device.id !in hiddenCalendars
+                    )
+                }
+            }
+        }
+    }
+    LaunchedEffect(deviceOn, deviceRevision, rangeStart, expandedEnd, viewModel.visibleMonth) {
         deviceEvents = if (!deviceOn || !com.shoughi.calendar.data.DeviceCalendarReader.allowed(context)) {
             emptyList()
         } else {
@@ -685,7 +706,14 @@ fun CalendarScreen(
                 onCycleColor = viewModel::cycleCalendarColor,
                 onCycleReminder = viewModel::cycleCalendarReminder,
                 onSetSound = viewModel::setCalendarSound,
-                onAdd = viewModel::addCalendar
+                onAdd = viewModel::addCalendar,
+                deviceCalendars = deviceCalendars,
+                onToggleDevice = { id, visible ->
+                    // The switch writes the phone calendar's own hidden list and reads the events
+                    // again, because the row he just turned off must leave the grid at once.
+                    DeviceCalendarSetting.setHidden(context, -id, !visible)
+                    deviceRevision++
+                }
             )
         }
     }

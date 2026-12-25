@@ -130,6 +130,7 @@
     <string name="delete_this_and_following">This and the following</string>
     <string name="delete_all">Every event in the series</string>
     <string name="settings_font">Font</string>
+    <string name="calendars_on_phone">On the phone</string>
     <string name="calendars">Calendars</string>
     <string name="calendar_sound_default">System sound</string>
     <string name="calendar_sound_silent">No sound</string>

@@ -40,6 +40,12 @@ fun CalendarSwitcher(
     onCycleReminder: (Long) -> Unit = {},
     onSetSound: (Long, String?) -> Unit = { _, _ -> },
     onAdd: () -> Unit = {},
+    /**
+     * The calendars on the phone itself. They are shown and switched on and off here, but they are
+     * not this app's rows: their colour is the phone's and they cannot be deleted from here.
+     */
+    deviceCalendars: List<CalendarInfo> = emptyList(),
+    onToggleDevice: (Long, Boolean) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) {
@@ -117,6 +123,44 @@ fun CalendarSwitcher(
                     onCheckedChange = { onToggle(calendar.id) },
                     modifier = Modifier.testTag("calendar-switch-${calendar.id}")
                 )
+            }
+        }
+        if (deviceCalendars.isNotEmpty()) {
+            Text(
+                text = stringResource(com.shoughi.calendar.R.string.calendars_on_phone),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 10.dp)
+            )
+            deviceCalendars.forEach { calendar ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 6.dp)
+                        .testTag("device-calendar-row-${calendar.id}"),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    // The colour is the phone's own, so it is shown and not cycled.
+                    Box(
+                        modifier = Modifier
+                            .size(22.dp)
+                            .clip(CircleShape)
+                            .background(Color(calendar.colorArgb))
+                    )
+                    Text(
+                        text = calendar.name,
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Switch(
+                        checked = calendar.visible,
+                        onCheckedChange = { onToggleDevice(calendar.id, it) },
+                        modifier = Modifier.testTag("device-calendar-switch-${calendar.id}")
+                    )
+                }
             }
         }
         TextButton(onClick = onAdd, modifier = Modifier.testTag("add-calendar")) {

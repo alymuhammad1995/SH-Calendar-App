@@ -130,6 +130,7 @@
     <string name="delete_this_and_following">من هنا لآخر التكرار</string>
     <string name="delete_all">كل التكرار</string>
     <string name="settings_font">الخط</string>
+    <string name="calendars_on_phone">من الجهاز</string>
     <string name="calendars">التقويمات</string>
     <string name="calendar_sound_default">نغمة النظام</string>
     <string name="calendar_sound_silent">بدون صوت</string>
