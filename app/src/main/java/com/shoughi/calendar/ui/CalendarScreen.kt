@@ -284,9 +284,15 @@ fun CalendarScreen(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
 
+    // How far ahead the agenda has been asked to reach. It grows as he scrolls, so the list has no
+    // end at the year boundary the way a fixed window did.
+    var agendaDays by rememberSaveable { mutableIntStateOf(60) }
     val yearStart = viewModel.visibleMonth.atDay(1).withDayOfYear(1)
     val rangeStart = yearStart.minusDays(7)
     val rangeEnd = yearStart.plusYears(1).minusDays(1).plusDays(7)
+    // The agenda draws from today forward, so its events have to be expanded that far too.
+    val agendaEnd = java.time.LocalDate.now().plusDays(agendaDays.toLong() + 7)
+    val expandedEnd = if (mode == 4 && agendaEnd.isAfter(rangeEnd)) agendaEnd else rangeEnd
     // The Hijri occasions are computed, not stored: they are dates the converter knows, so they
     // follow the sighting shift for free. They carry the occasions calendar's own row, which means
     // hiding that calendar hides them like any other event.
@@ -304,12 +310,12 @@ fun CalendarScreen(
             visibleEvents.none { it.start.toLocalDate() == occasion.start.toLocalDate() && it.title == occasion.title }
         }
     }
-    val expanded = remember(eventsWithOccasions, rangeStart, rangeEnd) {
+    val expanded = remember(eventsWithOccasions, rangeStart, expandedEnd) {
         val deviceZone = java.time.ZoneId.systemDefault()
         val adjustment = HijriAdjustmentSetting.get(context)
         eventsWithOccasions.flatMap { event ->
             // An event with its own zone repeats on that zone's clock, not on this one.
-            event.occurrences(rangeStart, rangeEnd, deviceZone, adjustment)
+            event.occurrences(rangeStart, expandedEnd, deviceZone, adjustment)
                 .map { occurrence -> event.copy(start = occurrence) }
         }
     }
@@ -416,6 +422,8 @@ fun CalendarScreen(
             onEventTimeChanged = { id, start, duration -> viewModel.changeEventTime(id, start, duration) },
             showWeekNumbers = WeekNumbersSetting.get(context),
             onJumpToDate = { jumpOpen = true },
+            agendaDays = agendaDays,
+            onAgendaExtend = { agendaDays += 60 },
             onCreateRange = { start, duration ->
                 // Drawing on empty space is the fastest way to a time he already knows: the editor
                 // opens on that slot with that length, and he only has to name it.
@@ -737,6 +745,9 @@ fun CalendarScreenContent(
     /** Print the week number in the month's margin. */
     showWeekNumbers: Boolean = false,
     onJumpToDate: () -> Unit = {},
+    /** How far ahead the agenda reaches, and how to ask for more. */
+    agendaDays: Int = 60,
+    onAgendaExtend: () -> Unit = {},
     /** A hold and drag on empty space in the week or day grid: where it began and how long it ran. */
     onCreateRange: (java.time.LocalDateTime, Int) -> Unit = { _, _ -> },
     onPreviousWeek: () -> Unit = {},
@@ -861,6 +872,8 @@ fun CalendarScreenContent(
                 events = flatEvents,
                 arabic = arabic,
                 hijriAdjustment = hijriAdjustment,
+                daysAhead = agendaDays.toLong(),
+                onExtend = onAgendaExtend,
                 onEventClick = onEventClick
             )
         }

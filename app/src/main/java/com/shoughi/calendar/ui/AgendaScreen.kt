@@ -68,6 +68,8 @@ fun AgendaScreenContent(
     arabic: Boolean = true,
     hijriAdjustment: Int = 0,
     daysAhead: Long = 60,
+    /** Called when the list is close to its end: the agenda goes on as far as he scrolls. */
+    onExtend: () -> Unit = {},
     onEventClick: (Long, LocalDate) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier
 ) {
@@ -100,7 +102,18 @@ fun AgendaScreenContent(
         if (grouped.isEmpty()) {
             EmptyAgenda(modifier = Modifier.fillMaxSize().testTag("agenda-empty"))
         } else {
+            val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+            // Nothing after the last day is a wall; the agenda asks for another stretch of days
+            // when he gets near the end, so it never stops at a month or a year.
+            androidx.compose.runtime.LaunchedEffect(listState, grouped.size, upcoming.size) {
+                androidx.compose.runtime.snapshotFlow {
+                    val info = listState.layoutInfo
+                    val last = info.visibleItemsInfo.lastOrNull()?.index ?: 0
+                    info.totalItemsCount > 0 && last >= info.totalItemsCount - 6
+                }.collect { nearEnd -> if (nearEnd) onExtend() }
+            }
             LazyColumn(
+                state = listState,
                 // The list ends above the add button: a row drawn under it reads as a clipped row.
                 modifier = Modifier.fillMaxSize().padding(bottom = 76.dp).testTag("agenda-list"),
                 contentPadding = PaddingValues(
