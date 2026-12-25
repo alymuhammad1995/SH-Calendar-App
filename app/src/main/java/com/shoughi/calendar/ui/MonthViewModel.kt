@@ -12,6 +12,7 @@ import com.shoughi.calendar.data.CalendarEntity
 import com.shoughi.calendar.data.CalendarEvent
 import com.shoughi.calendar.domain.QuickEvent
 import com.shoughi.calendar.data.replaceAll
+import com.shoughi.calendar.data.EventEntity
 import com.shoughi.calendar.data.EventRepository
 import com.shoughi.calendar.domain.QuickAddParser
 import com.shoughi.calendar.domain.Recurrence
@@ -615,11 +616,39 @@ class MonthViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** Removes the whole series, every occurrence. */
+    /** An event that was just deleted, kept for as long as the undo is on screen. */
+    data class DeletedEvent(val id: Long, val title: String, val entity: EventEntity)
+
+    private val _deleted = kotlinx.coroutines.flow.MutableStateFlow<DeletedEvent?>(null)
+    val deleted: kotlinx.coroutines.flow.StateFlow<DeletedEvent?> = _deleted
+
     fun deleteSeries(eventId: Long) {
         viewModelScope.launch {
+            // Taken before the delete, because after it there is nothing left to put back.
+            val snapshot = repository.snapshot(eventId)
             scheduler.cancelAll(eventId)
             repository.delete(eventId)
+            if (snapshot != null) {
+                _deleted.value = DeletedEvent(eventId, snapshot.title, snapshot)
+            }
         }
+    }
+
+    /** Puts the last deleted event back, with its id, its reminders and its series intact. */
+    fun undoDelete() {
+        val last = _deleted.value ?: return
+        _deleted.value = null
+        viewModelScope.launch {
+            repository.restore(last.entity)
+            repository.byId(last.id)?.let { restored ->
+                if (restored.reminders.isNotEmpty()) armReminders(restored)
+            }
+        }
+    }
+
+    /** The undo was left alone, or the app moved on: forget the event. */
+    fun clearDeleted() {
+        _deleted.value = null
     }
 
     fun eventsOn(date: LocalDate): List<CalendarEvent> =

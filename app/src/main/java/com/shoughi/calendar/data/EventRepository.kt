@@ -197,6 +197,22 @@ class EventRepository(private val dao: EventDao, private val zone: ZoneId = Zone
      * copy, so the sync can carry the deletion up. An event that never went to Google is removed
      * outright: there is nothing to tell.
      */
+    /** The row as it stands, tombstone included, so a delete can be undone a moment later. */
+    suspend fun snapshot(id: Long): EventEntity? = dao.byIdIncludingDeleted(id)
+
+    /**
+     * Puts a deleted event back exactly as it was: its own id, its own reminders, its own place in
+     * the series. A row that was only marked deleted is brought back rather than inserted again, so
+     * the copy on Google is not duplicated.
+     */
+    suspend fun restore(entity: EventEntity) {
+        if (dao.byIdIncludingDeleted(entity.id) != null) {
+            dao.restoreTombstone(entity.id)
+        } else {
+            dao.insert(entity.copy(deletedAt = null))
+        }
+    }
+
     suspend fun delete(id: Long) {
         val row = dao.byIdIncludingDeleted(id) ?: return
         if (row.remoteId == null) dao.delete(id) else dao.markDeleted(id, System.currentTimeMillis())

@@ -349,8 +349,28 @@ fun CalendarScreen(
     }
     val selected = viewModel.selectedDate
     var pendingDelete by remember { mutableStateOf<Pair<Long, LocalDate>?>(null) }
+    // Deleting is a tap and a mistake; the event waits in the shade for a few seconds so it can be
+    // taken back, which is kinder than asking "are you sure" before every delete.
+    val snackbar = remember { androidx.compose.material3.SnackbarHostState() }
+    val deletedEvent by viewModel.deleted.collectAsStateWithLifecycle()
+    val undoWord = stringResource(R.string.undo)
+    val deletedWord = stringResource(R.string.delete_done)
+    LaunchedEffect(deletedEvent) {
+        val gone = deletedEvent ?: return@LaunchedEffect
+        val answer = snackbar.showSnackbar(
+            message = deletedWord + " " + gone.title,
+            actionLabel = undoWord,
+            duration = androidx.compose.material3.SnackbarDuration.Short
+        )
+        if (answer == androidx.compose.material3.SnackbarResult.ActionPerformed) {
+            viewModel.undoDelete()
+        } else {
+            viewModel.clearDeleted()
+        }
+    }
 
     Scaffold(
+        snackbarHost = { androidx.compose.material3.SnackbarHost(snackbar) },
         containerColor = MaterialTheme.colorScheme.background,
         floatingActionButton = {
             // The year page has no add button. A floating button over a twelve month grid covers two

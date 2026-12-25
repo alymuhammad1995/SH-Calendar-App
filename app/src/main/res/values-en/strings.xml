@@ -235,6 +235,8 @@
     <string name="editor_timezone">Time zone</string>
     <string name="editor_timezone_device">With the phone</string>
     <string name="editor_timezone_search">Search for a city</string>
+    <string name="undo">Undo</string>
+    <string name="delete_done">Deleted</string>
     <string name="editor_quick_add">Quick add</string>
     <string name="update_title">Version %1$s is out</string>
     <string name="update_check_title">Update</string>

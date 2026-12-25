@@ -58,6 +58,10 @@ interface EventDao {
     @Query("SELECT * FROM events WHERE id = :id")
     suspend fun byIdIncludingDeleted(id: Long): EventEntity?
 
+    /** Brings a tombstone back to life, which is what an undone delete needs. */
+    @Query("UPDATE events SET deletedAt = NULL WHERE id = :id")
+    suspend fun restoreTombstone(id: Long)
+
     @Query("UPDATE events SET deletedAt = :deletedAt, modifiedAt = :deletedAt WHERE id = :id")
     suspend fun markDeleted(id: Long, deletedAt: Long)
 }
