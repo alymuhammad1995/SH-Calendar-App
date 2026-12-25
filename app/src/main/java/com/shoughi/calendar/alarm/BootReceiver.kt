@@ -25,6 +25,8 @@ class BootReceiver : BroadcastReceiver() {
                 // The daily backup is booked again too: an alarm does not survive a reboot, and a
                 // backup that quietly stopped when the phone restarted is worse than none.
                 AutoBackup.schedule(appContext)
+                // And the line in the shade, which is rewritten just after midnight each day.
+                TodayNotification.schedule(appContext)
                 val now = Instant.now()
                 repository.upcoming(now).forEach { event ->
                     val zone = java.time.ZoneId.systemDefault()

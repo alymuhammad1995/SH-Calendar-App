@@ -46,6 +46,7 @@
     <string name="settings_device_calendars">تقويم الجهاز</string>
     <string name="settings_declined_events">المواعيد المرفوضة</string>
     <string name="settings_birthdays">أعياد الميلاد</string>
+    <string name="settings_today_notification">إشعار مواعيد اليوم</string>
     <string name="settings_haptics">اهتزاز خفيف</string>
     <string name="settings_week_numbers">أرقام الأسابيع</string>
     <string name="settings_shown">ظاهرة</string>
@@ -111,6 +112,9 @@
     <string name="tasks_empty">لا مهام</string>
     <string name="tasks_empty_hint">اكتب مهمة في الأسفل وأضفها</string>
     <string name="search_no_results">لا نتائج</string>
+    <string name="today_channel">مواعيد اليوم</string>
+    <string name="today_title">مواعيد اليوم</string>
+    <string name="today_none">لا مواعيد اليوم</string>
     <string name="tasks_all">الكل</string>
     <string name="tasks_new_list">قائمة جديدة</string>
     <string name="tasks_title">المهام</string>

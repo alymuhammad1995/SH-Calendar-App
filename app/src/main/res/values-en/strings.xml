@@ -45,6 +45,7 @@
     <string name="settings_device_calendars">Phone calendars</string>
     <string name="settings_declined_events">Declined events</string>
     <string name="settings_birthdays">Birthdays</string>
+    <string name="settings_today_notification">Today\'s events in the shade</string>
     <string name="settings_haptics">Light haptics</string>
     <string name="settings_week_numbers">Week numbers</string>
     <string name="settings_shown">Shown</string>
@@ -111,6 +112,9 @@
     <string name="tasks_empty">No tasks</string>
     <string name="tasks_empty_hint">Type a task below and add it</string>
     <string name="search_no_results">No results</string>
+    <string name="today_channel">Today\'s events</string>
+    <string name="today_title">Today\'s events</string>
+    <string name="today_none">No events today</string>
     <string name="tasks_all">All</string>
     <string name="tasks_new_list">New list</string>
     <string name="tasks_title">Tasks</string>

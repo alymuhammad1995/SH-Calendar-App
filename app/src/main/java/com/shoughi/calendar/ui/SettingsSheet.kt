@@ -32,6 +32,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Numbers
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.SettingsBackupRestore
@@ -124,6 +125,9 @@ fun SettingsSheet(
     /** Whether a backup is written every night at three. */
     autoBackup: Boolean = false,
     onAutoBackup: (Boolean) -> Unit = {},
+    /** Whether today's events sit in the shade all day. */
+    todayNotification: Boolean = false,
+    onTodayNotification: (Boolean) -> Unit = {},
     onRestore: () -> Unit = {},
     onExportIcs: () -> Unit = {},
     onImportIcs: () -> Unit = {},
@@ -369,6 +373,18 @@ fun SettingsSheet(
                     divider = true,
                     chevron = true,
                     onClick = { page = SettingsPage.HIJRI_DATE }
+                )
+                SettingsRow(
+                    icon = Icons.Filled.Notifications,
+                    tint = TintTeal,
+                    label = stringResource(R.string.settings_today_notification),
+                    value = stringResource(
+                        if (todayNotification) R.string.settings_shown else R.string.settings_hidden
+                    ),
+                    tag = "row-today-notification",
+                    divider = true,
+                    chevron = false,
+                    onClick = { onTodayNotification(!todayNotification) }
                 )
                 SettingsRow(
                     icon = Icons.Filled.Language,

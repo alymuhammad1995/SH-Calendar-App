@@ -271,6 +271,12 @@ fun CalendarScreen(
         viewModel.refreshBirthdays()
     }
 
+    // The line in the shade is rewritten whenever the app is opened: an event added since yesterday
+    // is in it, and an event that has passed is not.
+    LaunchedEffect(Unit) {
+        com.shoughi.calendar.alarm.TodayNotification.refresh(context)
+    }
+
     LaunchedEffect(Unit) {
         val answer = com.shoughi.calendar.data.UpdateChecker.onOpen(
             context,
@@ -778,6 +784,11 @@ fun CalendarScreen(
                 syncStatus = viewModel.syncStatus,
                 onSyncNow = { viewModel.syncNow(context) },
                 onBackup = { viewModel.writeBackup(context) },
+                todayNotification = com.shoughi.calendar.domain.TodayNotificationSetting.enabled(context),
+                onTodayNotification = { on ->
+                    com.shoughi.calendar.domain.TodayNotificationSetting.setEnabled(context, on)
+                    scope.launch { com.shoughi.calendar.alarm.TodayNotification.refresh(context) }
+                },
                 autoBackup = com.shoughi.calendar.domain.AutoBackupSetting.enabled(context),
                 onAutoBackup = { on ->
                     com.shoughi.calendar.domain.AutoBackupSetting.setEnabled(context, on)
