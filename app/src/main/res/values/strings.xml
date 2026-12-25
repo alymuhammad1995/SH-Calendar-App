@@ -91,6 +91,12 @@
     <string name="year_previous">السنة السابقة</string>
     <string name="year_next">السنة التالية</string>
     <string name="back">رجوع</string>
+    <string name="search_filters">الفلاتر</string>
+    <string name="search_filters_on">مفعّلة</string>
+    <string name="search_range_any">أي وقت</string>
+    <string name="search_range_month">هذا الشهر</string>
+    <string name="search_range_year">هذه السنة</string>
+    <string name="search_place">المكان</string>
     <string name="search_placeholder">ابحث في المواعيد</string>
     <string name="search_no_results">لا نتائج</string>
     <string name="tasks_all">الكل</string>

@@ -68,6 +68,22 @@ fun SearchScreen(
     modifier: Modifier = Modifier
 ) {
     var query by remember { mutableStateOf("") }
+    // The narrowing: which calendars, how far back and forward, and where.
+    var calendarsChosen by remember { mutableStateOf<Set<Long>>(emptySet()) }
+    var range by remember { mutableStateOf<RangePreset>(RangePreset.ANY) }
+    var place by remember { mutableStateOf("") }
+    var filtersOpen by remember { mutableStateOf(false) }
+    val today = java.time.LocalDate.now()
+    val filters = remember(calendarsChosen, range, place) {
+        val base = when (range) {
+            RangePreset.ANY -> com.shoughi.calendar.domain.SearchFilters(calendarIds = calendarsChosen, place = place)
+            RangePreset.MONTH -> com.shoughi.calendar.domain.SearchFilters.thisMonth(today)
+                .copy(calendarIds = calendarsChosen, place = place)
+            RangePreset.YEAR -> com.shoughi.calendar.domain.SearchFilters.thisYear(today)
+                .copy(calendarIds = calendarsChosen, place = place)
+        }
+        base
+    }
     val context = LocalContext.current
     var recents by remember { mutableStateOf(SearchRecents.get(context)) }
     val upcoming = remember(events) {
@@ -78,7 +94,7 @@ fun SearchScreen(
     // without a second tap. Without this the field was never focused and text input went nowhere.
     val focusRequester = remember { androidx.compose.ui.focus.FocusRequester() }
     androidx.compose.runtime.LaunchedEffect(Unit) { focusRequester.requestFocus() }
-    val results = remember(query, events, hijriAdjustment) {
+    val results = remember(query, events, hijriAdjustment, filters) {
         val matching = EventSearch.search(
             events.map { event ->
                 com.shoughi.calendar.data.CalendarEvent(
@@ -96,7 +112,8 @@ fun SearchScreen(
                 )
             },
             query,
-            hijriAdjustment = hijriAdjustment
+            hijriAdjustment = hijriAdjustment,
+            filters = filters
         ).map { it.id }
         events.filter { it.id in matching }.sortedWith(compareBy({ it.start }, { it.id }))
     }
@@ -119,6 +136,83 @@ fun SearchScreen(
                 placeholder = { Text(stringResource(R.string.search_placeholder)) },
                 singleLine = true,
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) }
+            )
+        }
+        // The filters sit under the field, in one line until he opens them: a search screen that
+        // opens on a wall of controls is a search screen nobody types into.
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            androidx.compose.material3.FilterChip(
+                selected = filtersOpen || !filters.isEmpty,
+                onClick = { filtersOpen = !filtersOpen },
+                label = { Text(stringResource(R.string.search_filters)) },
+                modifier = Modifier.testTag("search-filters")
+            )
+            if (!filters.isEmpty) {
+                Text(
+                    text = stringResource(R.string.search_filters_on),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+        }
+        if (filtersOpen) {
+            androidx.compose.foundation.layout.FlowRow(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                calendars.forEach { calendar ->
+                    androidx.compose.material3.FilterChip(
+                        selected = calendar.id in calendarsChosen,
+                        onClick = {
+                            calendarsChosen = if (calendar.id in calendarsChosen) {
+                                calendarsChosen - calendar.id
+                            } else {
+                                calendarsChosen + calendar.id
+                            }
+                        },
+                        label = { Text(calendar.name) },
+                        modifier = Modifier.testTag("search-calendar-${calendar.id}")
+                    )
+                }
+            }
+            androidx.compose.foundation.layout.FlowRow(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                RangePreset.entries.forEach { preset ->
+                    androidx.compose.material3.FilterChip(
+                        selected = range == preset,
+                        onClick = { range = preset },
+                        label = {
+                            Text(
+                                stringResource(
+                                    when (preset) {
+                                        RangePreset.ANY -> R.string.search_range_any
+                                        RangePreset.MONTH -> R.string.search_range_month
+                                        RangePreset.YEAR -> R.string.search_range_year
+                                    }
+                                )
+                            )
+                        },
+                        modifier = Modifier.testTag("search-range-${preset.name}")
+                    )
+                }
+            }
+            OutlinedTextField(
+                value = place,
+                onValueChange = { place = it },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 4.dp)
+                    .testTag("search-place"),
+                placeholder = { Text(stringResource(R.string.search_place)) },
+                singleLine = true
             )
         }
         when {
@@ -261,3 +355,6 @@ private fun SearchResultRow(event: EventRef, arabic: Boolean, onClick: () -> Uni
         }
     }
 }
+
+/** How far back and forward the search looks, offered as three chips rather than two date fields. */
+private enum class RangePreset { ANY, MONTH, YEAR }

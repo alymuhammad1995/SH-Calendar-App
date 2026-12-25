@@ -91,6 +91,12 @@
     <string name="year_previous">Previous year</string>
     <string name="year_next">Next year</string>
     <string name="back">Back</string>
+    <string name="search_filters">Filters</string>
+    <string name="search_filters_on">On</string>
+    <string name="search_range_any">Any time</string>
+    <string name="search_range_month">This month</string>
+    <string name="search_range_year">This year</string>
+    <string name="search_place">Place</string>
     <string name="search_placeholder">Search events</string>
     <string name="search_no_results">No results</string>
     <string name="tasks_all">All</string>

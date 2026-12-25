@@ -42,7 +42,8 @@ object EventSearch {
     fun search(
         events: List<CalendarEvent>,
         query: String,
-        hijriAdjustment: Int = 0
+        hijriAdjustment: Int = 0,
+        filters: SearchFilters = SearchFilters.NONE
     ): List<CalendarEvent> {
         val needle = normalize(query)
         if (needle.isEmpty()) return emptyList()
@@ -50,6 +51,7 @@ object EventSearch {
         // Both Google and Apple search the place and the note as well as the title: a place is how
         // people remember an event whose name they cannot recall.
         return events
+            .filter { filters.matches(it) }
             .filter { event ->
                 normalize(event.title).contains(needle) ||
                     event.location?.let { normalize(it).contains(needle) } == true ||
