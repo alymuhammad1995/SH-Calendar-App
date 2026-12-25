@@ -80,6 +80,8 @@ fun SettingsSheet(
     onPick: (ThemeMode) -> Unit,
     weekStart: java.time.DayOfWeek = java.time.DayOfWeek.SATURDAY,
     onWeekStart: (java.time.DayOfWeek) -> Unit = {},
+    weekNumbers: Boolean = false,
+    onWeekNumbers: (Boolean) -> Unit = {},
     defaultDuration: Int = EventDefaultsSetting.DEFAULT,
     onDefaultDuration: (Int) -> Unit = {},
     defaultScreen: Int = DefaultScreenSetting.DEFAULT,
@@ -191,6 +193,18 @@ fun SettingsSheet(
                     divider = false,
                     chevron = true,
                     onClick = { page = SettingsPage.WEEK_START }
+                )
+                SettingsRow(
+                    icon = Icons.Filled.Numbers,
+                    tint = TintTeal,
+                    label = stringResource(R.string.settings_week_numbers),
+                    value = stringResource(
+                        if (weekNumbers) R.string.settings_shown else R.string.settings_hidden
+                    ),
+                    tag = "row-week-numbers",
+                    divider = true,
+                    chevron = false,
+                    onClick = { onWeekNumbers(!weekNumbers) }
                 )
                 SettingsRow(
                     icon = Icons.Filled.DateRange,

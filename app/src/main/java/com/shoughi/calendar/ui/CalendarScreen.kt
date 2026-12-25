@@ -413,6 +413,7 @@ fun CalendarScreen(
             onSelect = { viewModel.select(it) },
             onEventClick = { id, _ -> editorFor = id; sheet = CalendarSheet.EDITOR },
             onEventTimeChanged = { id, start, duration -> viewModel.changeEventTime(id, start, duration) },
+            showWeekNumbers = WeekNumbersSetting.get(context),
             onCreateRange = { start, duration ->
                 // Drawing on empty space is the fastest way to a time he already knows: the editor
                 // opens on that slot with that length, and he only has to name it.
@@ -518,6 +519,8 @@ fun CalendarScreen(
                 mode = ThemeSettings.mode,
                 onPick = { picked -> ThemeSettings.set(context, picked) },
                 weekStart = viewModel.firstDayOfWeek,
+                weekNumbers = WeekNumbersSetting.get(context),
+                onWeekNumbers = { shown -> WeekNumbersSetting.set(context, shown) },
                 defaultDuration = EventDefaultsSetting.get(context),
                 onDefaultDuration = { minutes -> EventDefaultsSetting.set(context, minutes) },
                 defaultScreen = DefaultScreenSetting.get(context),
@@ -679,6 +682,8 @@ fun CalendarScreenContent(
     onAdd: () -> Unit = {},
     onEventClick: (Long, LocalDate) -> Unit = { _, _ -> },
     onEventTimeChanged: (Long, java.time.LocalDateTime, Int) -> Unit = { _, _, _ -> },
+    /** Print the week number in the month's margin. */
+    showWeekNumbers: Boolean = false,
     /** A hold and drag on empty space in the week or day grid: where it began and how long it ran. */
     onCreateRange: (java.time.LocalDateTime, Int) -> Unit = { _, _ -> },
     onPreviousWeek: () -> Unit = {},
@@ -737,6 +742,7 @@ fun CalendarScreenContent(
                 // The grid was never told which density to draw: it fell back to the default, so the
                 // setting looked dead however the picker was tapped.
                 density = density,
+                showWeekNumbers = showWeekNumbers,
                 eventsByDate = eventsByDate,
                 tasksByDate = tasksByDate,
                 arabic = arabic,

@@ -31,6 +31,9 @@
     <string name="duration_hour">An hour</string>
     <string name="duration_hour_half">An hour and a half</string>
     <string name="duration_two_hours">Two hours</string>
+    <string name="settings_week_numbers">Week numbers</string>
+    <string name="settings_shown">Shown</string>
+    <string name="settings_hidden">Hidden</string>
     <string name="settings_week_start">Week starts on</string>
     <string name="settings_month_display">Month display</string>
     <string name="settings_primary_calendar">Primary calendar</string>

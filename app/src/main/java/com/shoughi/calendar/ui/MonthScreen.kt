@@ -89,6 +89,9 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 
+/** The margin column a week number sits in: narrow enough not to steal a day's width. */
+private val WeekNumberWidth: androidx.compose.ui.unit.Dp = 18.dp
+
 @Composable
 fun MonthScreenContent(
     month: YearMonth,
@@ -107,6 +110,8 @@ fun MonthScreenContent(
     hijriMonthAnchor: HijriDate? = null,
     calendars: List<CalendarInfo> = emptyList(),
     today: LocalDate = LocalDate.now(),
+    /** Print the week number in the margin, when he has asked for it. */
+    showWeekNumbers: Boolean = false,
     modifier: Modifier = Modifier,
     onPrevious: () -> Unit = {},
     onNext: () -> Unit = {},
@@ -184,6 +189,10 @@ fun MonthScreenContent(
             }
 
             Row(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                if (showWeekNumbers) {
+                    // The margin column, so the letters stay over their own days.
+                    androidx.compose.foundation.layout.Spacer(Modifier.width(WeekNumberWidth))
+                }
                 CalendarMath.weekdayOrder(firstDayOfWeek).forEachIndexed { index, day ->
                     Text(
                         text = DateNames.weekday(day, arabic, short = true),
@@ -197,6 +206,18 @@ fun MonthScreenContent(
 
             grid.chunked(7).forEach { week ->
                 Row(modifier = Modifier.fillMaxWidth()) {
+                    if (showWeekNumbers) {
+                        Text(
+                            text = com.shoughi.calendar.domain.WeekNumbers.forRow(week)
+                                ?.let { DateNames.digits(it, arabic) } ?: "",
+                            modifier = Modifier
+                                .width(WeekNumberWidth)
+                                .testTag("week-number"),
+                            textAlign = TextAlign.Center,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                     week.forEach { date ->
                         DayCell(
                             date = date,
