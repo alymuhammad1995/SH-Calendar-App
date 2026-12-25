@@ -54,6 +54,8 @@
     <string name="welcome_setup_title">Make it yours</string>
     <string name="welcome_setup_hint">Calendar, occasions and reminders live in the settings</string>
     <string name="welcome_start">Let\'s start</string>
+    <string name="print_month">Print the month</string>
+    <string name="print_agenda">Print the agenda</string>
     <string name="settings_icon">App icon</string>
     <string name="icon_date">The date</string>
     <string name="icon_fixed">Fixed</string>

@@ -55,6 +55,8 @@
     <string name="welcome_setup_title">خلّيه على مزاجك</string>
     <string name="welcome_setup_hint">التقويم والمناسبات والتذكيرات في الإعدادات</string>
     <string name="welcome_start">يلا نبدأ</string>
+    <string name="print_month">طباعة الشهر</string>
+    <string name="print_agenda">طباعة الأجندة</string>
     <string name="settings_icon">شعار التطبيق</string>
     <string name="icon_date">التاريخ</string>
     <string name="icon_fixed">ثابت</string>

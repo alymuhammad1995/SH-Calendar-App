@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.outlined.EventAvailable
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -71,6 +72,8 @@ fun AgendaScreenContent(
     /** Called when the list is close to its end: the agenda goes on as far as he scrolls. */
     onExtend: () -> Unit = {},
     onEventClick: (Long, LocalDate) -> Unit = { _, _ -> },
+    /** Opens the phone's print screen with this stretch of the agenda on it. */
+    onPrint: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val end = anchor.plusDays(daysAhead)
@@ -96,6 +99,15 @@ fun AgendaScreenContent(
                     text = stringResource(R.string.agenda_count, DateNames.digits(upcoming.size, arabic)),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            androidx.compose.material3.IconButton(
+                onClick = onPrint,
+                modifier = Modifier.testTag("agenda-print")
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Print,
+                    contentDescription = stringResource(R.string.print_agenda)
                 )
             }
         }

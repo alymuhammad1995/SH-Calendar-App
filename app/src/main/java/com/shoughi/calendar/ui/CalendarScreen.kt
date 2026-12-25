@@ -513,6 +513,30 @@ fun CalendarScreen(
             },
             onEventTimeChanged = { id, start, duration -> viewModel.changeEventTime(id, start, duration) },
             showWeekNumbers = WeekNumbersSetting.get(context),
+            onPrintMonth = {
+                CalendarPrint.printMonth(
+                    context = context,
+                    month = viewModel.visibleMonth,
+                    firstDayOfWeek = viewModel.firstDayOfWeek,
+                    eventsByDate = eventsByDate,
+                    arabic = arabic,
+                    hijriAdjustment = viewModel.hijriAdjustment,
+                    primaryCalendar = viewModel.primaryCalendar,
+                    jobName = "SH-Calendar"
+                )
+            },
+            onPrintAgenda = {
+                CalendarPrint.printAgenda(
+                    context = context,
+                    events = flatEvents,
+                    from = LocalDate.now(),
+                    to = LocalDate.now().plusDays(agendaDays.toLong()),
+                    arabic = arabic,
+                    hijriAdjustment = viewModel.hijriAdjustment,
+                    primaryCalendar = viewModel.primaryCalendar,
+                    jobName = "SH-Calendar-agenda"
+                )
+            },
             onJumpToDate = { jumpOpen = true },
             agendaDays = agendaDays,
             onAgendaExtend = { agendaDays += 60 },
@@ -1005,6 +1029,9 @@ fun CalendarScreenContent(
     onEventTimeChanged: (Long, java.time.LocalDateTime, Int) -> Unit = { _, _, _ -> },
     /** Print the week number in the month's margin. */
     showWeekNumbers: Boolean = false,
+    /** Opening the phone's own print screen, with the month and with the agenda. */
+    onPrintMonth: () -> Unit = {},
+    onPrintAgenda: () -> Unit = {},
     onJumpToDate: () -> Unit = {},
     /** How far ahead the agenda reaches, and how to ask for more. */
     agendaDays: Int = 60,
@@ -1110,6 +1137,7 @@ fun CalendarScreenContent(
                 onToday = onToday,
                 onSelect = onSelect,
                 onAdd = onAdd,
+                onPrint = onPrintMonth,
                 onEventClick = onEventClick
             )
             1 -> {
@@ -1163,6 +1191,7 @@ fun CalendarScreenContent(
                 hijriAdjustment = hijriAdjustment,
                 daysAhead = agendaDays.toLong(),
                 onExtend = onAgendaExtend,
+                onPrint = onPrintAgenda,
                 onEventClick = onEventClick
             )
         }

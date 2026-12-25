@@ -34,6 +34,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.outlined.EventAvailable
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -121,6 +122,8 @@ fun MonthScreenContent(
     onToday: () -> Unit = {},
     onSelect: (LocalDate) -> Unit = {},
     onAdd: () -> Unit = {},
+    /** Opens the phone's print screen with this month on it. */
+    onPrint: () -> Unit = {},
     onEventClick: (Long, LocalDate) -> Unit = { _, _ -> }
 ) {
     val hijriPrimary = primaryCalendar == PrimaryCalendar.HIJRI
@@ -193,6 +196,9 @@ fun MonthScreenContent(
                 }
                 IconButton(onClick = onNext, modifier = Modifier.testTag("month-next")) {
                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = stringResource(R.string.month_next))
+                }
+                IconButton(onClick = onPrint, modifier = Modifier.testTag("month-print")) {
+                    Icon(Icons.Filled.Print, contentDescription = stringResource(R.string.print_month))
                 }
             }
 
