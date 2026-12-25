@@ -80,6 +80,8 @@ fun SettingsSheet(
     onPick: (ThemeMode) -> Unit,
     weekStart: java.time.DayOfWeek = java.time.DayOfWeek.SATURDAY,
     onWeekStart: (java.time.DayOfWeek) -> Unit = {},
+    defaultDuration: Int = EventDefaultsSetting.DEFAULT,
+    onDefaultDuration: (Int) -> Unit = {},
     defaultScreen: Int = DefaultScreenSetting.DEFAULT,
     onDefaultScreen: (Int) -> Unit = {},
     monthDensity: MonthDensity = MonthDensity.COMPACT,
@@ -189,6 +191,16 @@ fun SettingsSheet(
                     divider = false,
                     chevron = true,
                     onClick = { page = SettingsPage.WEEK_START }
+                )
+                SettingsRow(
+                    icon = Icons.Filled.DateRange,
+                    tint = TintSand,
+                    label = stringResource(R.string.settings_default_duration),
+                    value = durationLabel(defaultDuration),
+                    tag = "row-default-duration",
+                    divider = true,
+                    chevron = true,
+                    onClick = { page = SettingsPage.DEFAULT_DURATION }
                 )
                 SettingsRow(
                     icon = Icons.Filled.CalendarMonth,
@@ -543,6 +555,26 @@ fun SettingsSheet(
             }
         }
 
+        SettingsPage.DEFAULT_DURATION -> OptionPage(
+            title = stringResource(R.string.settings_default_duration),
+            onBack = { page = SettingsPage.ROOT }
+        ) {
+            SettingsCard {
+                EventDefaultsSetting.offered.forEachIndexed { index, minutes ->
+                    SettingsRow(
+                        label = durationLabel(minutes),
+                        chosen = minutes == defaultDuration,
+                        tag = "default-duration-$minutes",
+                        divider = index > 0,
+                        onClick = {
+                            onDefaultDuration(minutes)
+                            page = SettingsPage.ROOT
+                        }
+                    )
+                }
+            }
+        }
+
         SettingsPage.DEFAULT_SCREEN -> OptionPage(
             title = stringResource(R.string.settings_default_screen),
             onBack = { page = SettingsPage.ROOT }
@@ -730,8 +762,18 @@ fun SettingsSheet(
 
 /** Which screen the sheet is showing: the list of rows, or the page one of them opens. */
 private enum class SettingsPage {
-    ROOT, THEME, WEEK_START, DEFAULT_SCREEN, MONTH_DISPLAY, PRIMARY_CALENDAR, HIJRI_DATE, LANGUAGE, DIGITS, FONT,
+    ROOT, THEME, WEEK_START, DEFAULT_DURATION, DEFAULT_SCREEN, MONTH_DISPLAY, PRIMARY_CALENDAR, HIJRI_DATE, LANGUAGE, DIGITS, FONT,
     WIDGET_STYLE, WORLD_CLOCK, WORLD_CLOCK_ADD, GOOGLE_SYNC
+}
+
+/** "ساعة", "نصف ساعة", "ساعتين": a length in the words a person uses for it. */
+@Composable
+private fun durationLabel(minutes: Int): String = when (minutes) {
+    30 -> stringResource(R.string.duration_half_hour)
+    60 -> stringResource(R.string.duration_hour)
+    90 -> stringResource(R.string.duration_hour_half)
+    120 -> stringResource(R.string.duration_two_hours)
+    else -> stringResource(R.string.duration_minutes, com.shoughi.calendar.domain.DateNames.digits(minutes, true))
 }
 
 /** The name of a screen in the tabs' own words, so the setting and the tab row agree. */

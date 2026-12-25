@@ -26,6 +26,12 @@
     <string name="settings_language">اللغة</string>
     <string name="settings_digits">الأرقام</string>
     <string name="settings_default_screen">الشاشة الافتراضية</string>
+    <string name="settings_default_duration">مدة الموعد</string>
+    <string name="duration_minutes">%1$s دقيقة</string>
+    <string name="duration_half_hour">نصف ساعة</string>
+    <string name="duration_hour">ساعة</string>
+    <string name="duration_hour_half">ساعة ونصف</string>
+    <string name="duration_two_hours">ساعتين</string>
     <string name="settings_week_start">أول أيام الأسبوع</string>
     <string name="settings_month_display">عرض الشهر</string>
     <string name="settings_primary_calendar">التقويم الأساسي</string>
