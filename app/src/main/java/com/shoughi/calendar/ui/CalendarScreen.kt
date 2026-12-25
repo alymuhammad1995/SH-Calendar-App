@@ -1,5 +1,14 @@
 package com.shoughi.calendar.ui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -1050,7 +1059,35 @@ fun CalendarScreenContent(
             },
             modifier = Modifier.weight(1f)
         ) {
-        when (mode) {
+        // Moving between the five views is a move sideways, in the direction of the tabs: the screen
+        // he is going to comes in from the side the tab sits on, and the one he left goes the other
+        // way. In Arabic the tabs run right to left, so the sides swap.
+        val rightToLeft = LocalLayoutDirection.current ==
+            LayoutDirection.Rtl
+        AnimatedContent(
+            targetState = mode,
+            transitionSpec = {
+                val forward = targetState > initialState
+                val from = if (forward == rightToLeft) -1 else 1
+                (
+                    slideInHorizontally(
+                        animationSpec = tween(190)
+                    ) { width -> from * width / 3 } +
+                        fadeIn(
+                            tween(190)
+                        )
+                    ) togetherWith (
+                    slideOutHorizontally(
+                        animationSpec = tween(150)
+                    ) { width -> -from * width / 3 } +
+                        fadeOut(
+                            tween(150)
+                        )
+                    )
+            },
+            label = "view"
+        ) { shown ->
+        when (shown) {
             0 -> MonthScreenContent(
                 month = month,
                 selectedDate = selectedDate,
@@ -1128,6 +1165,7 @@ fun CalendarScreenContent(
                 onExtend = onAgendaExtend,
                 onEventClick = onEventClick
             )
+        }
         }
         }
     }

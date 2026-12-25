@@ -38,7 +38,10 @@ fun SwipeablePeriod(
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
     val scope = rememberCoroutineScope()
-    val offset = remember(periodKey) { Animatable(0f) }
+    // One animatable for the life of the screen, not one per period: a new period would otherwise
+    // arrive with a fresh one at rest, which is why the next month used to appear already in place
+    // instead of sliding in behind the finger.
+    val offset = remember { Animatable(0f) }
     val threshold = with(density) { 64.dp.toPx() }
 
     Box(
@@ -55,9 +58,13 @@ fun SwipeablePeriod(
                             val forward = if (layoutDirection == LayoutDirection.Rtl) toRight else !toRight
                             val exit = if (toRight) size.width.toFloat() else -size.width.toFloat()
                             scope.launch {
+                                // Out the way the finger went, then the new period comes in from the
+                                // other side and settles: the two halves are one movement rather
+                                // than a card that vanishes and another that is simply there.
                                 offset.animateTo(exit, tween(durationMillis = 130))
                                 if (forward) onForward() else onBackward()
-                                offset.snapTo(0f)
+                                offset.snapTo(-exit)
+                                offset.animateTo(0f, tween(durationMillis = 190))
                             }
                         } else {
                             scope.launch { offset.animateTo(0f, spring()) }
