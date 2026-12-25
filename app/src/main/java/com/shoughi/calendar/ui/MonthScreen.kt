@@ -196,136 +196,158 @@ fun MonthScreenContent(
                 }
             }
 
-            Row(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-                if (showWeekNumbers) {
-                    // The margin column, so the letters stay over their own days.
-                    androidx.compose.foundation.layout.Spacer(Modifier.width(WeekNumberWidth))
-                }
-                CalendarMath.weekdayOrder(firstDayOfWeek).forEachIndexed { index, day ->
-                    Text(
-                        text = DateNames.weekday(day, arabic, short = true),
-                        modifier = Modifier.weight(1f).testTag("weekday-header-$index"),
-                        textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            grid.chunked(7).forEach { week ->
-                Row(modifier = Modifier.fillMaxWidth()) {
+            // Above a tablet's width the month grid and the day he picked sit side by side, the
+            // way a paper diary does: the whole month in front of him and the day open beside it.
+            // On a phone there is no room for two columns, so the day stays under the grid.
+            val wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600
+            val gridBlock: @androidx.compose.runtime.Composable () -> Unit = {
+                Column(modifier = Modifier.fillMaxWidth().testTag("month-grid-column")) {
+                Row(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
                     if (showWeekNumbers) {
+                        // The margin column, so the letters stay over their own days.
+                        androidx.compose.foundation.layout.Spacer(Modifier.width(WeekNumberWidth))
+                    }
+                    CalendarMath.weekdayOrder(firstDayOfWeek).forEachIndexed { index, day ->
                         Text(
-                            text = com.shoughi.calendar.domain.WeekNumbers.forRow(week)
-                                ?.let { DateNames.digits(it, arabic) } ?: "",
-                            modifier = Modifier
-                                .width(WeekNumberWidth)
-                                .testTag("week-number"),
+                            text = DateNames.weekday(day, arabic, short = true),
+                            modifier = Modifier.weight(1f).testTag("weekday-header-$index"),
                             textAlign = TextAlign.Center,
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    week.forEach { date ->
-                        DayCell(
-                            date = date,
-                            inMonth = if (hijriPrimary) {
-                                HijriConverter.fromGregorian(date, hijriAdjustment).let {
-                                    it.month == anchor.month && it.year == anchor.year
-                                }
-                            } else {
-                                YearMonth.from(date) == month
-                            },
-                            primaryCalendar = primaryCalendar,
-                            isToday = date == today,
-                            isSelected = date == selectedDate,
-                            density = density,
-                            eventColors = eventsByDate[date]?.map { Color(CalendarFilter.colorOf(it, calendars)) } ?: emptyList(),
-                            eventTitles = eventsByDate[date].orEmpty()
-                                .sortedWith(compareBy({ it.start }, { it.id }))
-                                .map { event ->
-                                    // A span says at each end whether it carries on.
-                                    val first = event.start.toLocalDate()
-                                    val last = com.shoughi.calendar.domain.MonthSpans.lastDay(
-                                        first, event.durationMinutes, event.allDay
-                                    )
-                                    com.shoughi.calendar.domain.MonthSpans.label(
-                                        event.title,
-                                        com.shoughi.calendar.domain.MonthSpans.position(first, last, date)
-                                    )
+                }
+
+                grid.chunked(7).forEach { week ->
+                    Row(modifier = Modifier.fillMaxWidth()) {
+                        if (showWeekNumbers) {
+                            Text(
+                                text = com.shoughi.calendar.domain.WeekNumbers.forRow(week)
+                                    ?.let { DateNames.digits(it, arabic) } ?: "",
+                                modifier = Modifier
+                                    .width(WeekNumberWidth)
+                                    .testTag("week-number"),
+                                textAlign = TextAlign.Center,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        week.forEach { date ->
+                            DayCell(
+                                date = date,
+                                inMonth = if (hijriPrimary) {
+                                    HijriConverter.fromGregorian(date, hijriAdjustment).let {
+                                        it.month == anchor.month && it.year == anchor.year
+                                    }
+                                } else {
+                                    YearMonth.from(date) == month
                                 },
-                            hasTasks = tasksByDate[date].orEmpty().any { !it.done },
-                            hijriAdjustment = hijriAdjustment,
-                            arabic = arabic,
-                            modifier = Modifier.weight(1f),
-                            onClick = { onSelect(date) }
+                                primaryCalendar = primaryCalendar,
+                                isToday = date == today,
+                                isSelected = date == selectedDate,
+                                density = density,
+                                eventColors = eventsByDate[date]?.map { Color(CalendarFilter.colorOf(it, calendars)) } ?: emptyList(),
+                                eventTitles = eventsByDate[date].orEmpty()
+                                    .sortedWith(compareBy({ it.start }, { it.id }))
+                                    .map { event ->
+                                        // A span says at each end whether it carries on.
+                                        val first = event.start.toLocalDate()
+                                        val last = com.shoughi.calendar.domain.MonthSpans.lastDay(
+                                            first, event.durationMinutes, event.allDay
+                                        )
+                                        com.shoughi.calendar.domain.MonthSpans.label(
+                                            event.title,
+                                            com.shoughi.calendar.domain.MonthSpans.position(first, last, date)
+                                        )
+                                    },
+                                hasTasks = tasksByDate[date].orEmpty().any { !it.done },
+                                hijriAdjustment = hijriAdjustment,
+                                arabic = arabic,
+                                modifier = Modifier.weight(1f),
+                                onClick = { onSelect(date) }
+                            )
+                        }
+                    }
+                }
+                }
+            }
+            val dayBlock: @androidx.compose.runtime.Composable () -> Unit = {
+                Column(modifier = Modifier.fillMaxWidth().testTag("selected-day-column")) {
+
+                val selectedEvents = eventsByDate[selectedDate].orEmpty()
+                    .sortedWith(compareBy({ it.start }, { it.id }))
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f).testTag("selected-date-$selectedDate")) {
+                        // The day header follows the same rule as the grid: the primary calendar is the
+                        // big line and the other one is the small line under it.
+                        val gregorianDay = DateNames.digits(selectedDate.dayOfMonth, arabic) + " " +
+                            DateNames.gregorianMonth(selectedDate.month, arabic)
+                        val hijriDay = runCatching { HijriConverter.fromGregorian(selectedDate, hijriAdjustment) }
+                            .map { "${DateNames.digits(it.day, arabic)} ${DateNames.hijriMonth(it.month, arabic)} ${DateNames.digits(it.year, arabic)}" }
+                            .getOrDefault("")
+                        Text(
+                            text = DateNames.weekday(selectedDate.dayOfWeek, arabic) + " " +
+                                (if (hijriPrimary) hijriDay else gregorianDay),
+                            modifier = Modifier.testTag("selected-day-title"),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
+                        Text(
+                            text = if (hijriPrimary) gregorianDay else hijriDay,
+                            modifier = Modifier.testTag("selected-day-subtitle"),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                }
-            }
-
-            Spacer(Modifier.height(8.dp))
-
-            val selectedEvents = eventsByDate[selectedDate].orEmpty()
-                .sortedWith(compareBy({ it.start }, { it.id }))
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f).testTag("selected-date-$selectedDate")) {
-                    // The day header follows the same rule as the grid: the primary calendar is the
-                    // big line and the other one is the small line under it.
-                    val gregorianDay = DateNames.digits(selectedDate.dayOfMonth, arabic) + " " +
-                        DateNames.gregorianMonth(selectedDate.month, arabic)
-                    val hijriDay = runCatching { HijriConverter.fromGregorian(selectedDate, hijriAdjustment) }
-                        .map { "${DateNames.digits(it.day, arabic)} ${DateNames.hijriMonth(it.month, arabic)} ${DateNames.digits(it.year, arabic)}" }
-                        .getOrDefault("")
-                    Text(
-                        text = DateNames.weekday(selectedDate.dayOfWeek, arabic) + " " +
-                            (if (hijriPrimary) hijriDay else gregorianDay),
-                        modifier = Modifier.testTag("selected-day-title"),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
-                    Text(
-                        text = if (hijriPrimary) gregorianDay else hijriDay,
-                        modifier = Modifier.testTag("selected-day-subtitle"),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                if (selectedDate != today) {
-                    TextButton(onClick = onToday) { Text(stringResource(R.string.date_today)) }
-                }
-            }
-
-            val selectedTasks = tasksByDate[selectedDate].orEmpty()
-                .sortedWith(compareBy({ it.done }, { it.title }))
-            // The viewport stops above the add button rather than scrolling under it: a day with two
-            // events is too short to scroll, so an inset at the end of the list would leave the second
-            // card sitting under the button with no way to move it.
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .padding(bottom = 76.dp)
-                    .verticalScroll(rememberScrollState())
-            ) {
-                if (selectedEvents.isEmpty() && selectedTasks.isEmpty()) {
-                    EmptyState(
-                        icon = Icons.Outlined.EventAvailable,
-                        title = stringResource(R.string.month_no_events),
-                        hint = stringResource(R.string.empty_day_hint),
-                        tag = "month-day-empty",
-                        fill = false,
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
-                    )
-                } else {
-                    selectedEvents.forEach { event ->
-                        EventRow(event = event, arabic = arabic, onClick = { onEventClick(event.id, selectedDate) })
+                    if (selectedDate != today) {
+                        TextButton(onClick = onToday) { Text(stringResource(R.string.date_today)) }
                     }
                 }
-                selectedTasks.forEach { task -> TaskRow(task = task, arabic = arabic) }
+
+                val selectedTasks = tasksByDate[selectedDate].orEmpty()
+                    .sortedWith(compareBy({ it.done }, { it.title }))
+                // The viewport stops above the add button rather than scrolling under it: a day with two
+                // events is too short to scroll, so an inset at the end of the list would leave the second
+                // card sitting under the button with no way to move it.
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .padding(bottom = 76.dp)
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    if (selectedEvents.isEmpty() && selectedTasks.isEmpty()) {
+                        EmptyState(
+                            icon = Icons.Outlined.EventAvailable,
+                            title = stringResource(R.string.month_no_events),
+                            hint = stringResource(R.string.empty_day_hint),
+                            tag = "month-day-empty",
+                            fill = false,
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
+                        )
+                    } else {
+                        selectedEvents.forEach { event ->
+                            EventRow(event = event, arabic = arabic, onClick = { onEventClick(event.id, selectedDate) })
+                        }
+                    }
+                    selectedTasks.forEach { task -> TaskRow(task = task, arabic = arabic) }
+                }
+            }
+            }
+            if (wide) {
+                Row(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                    Column(modifier = Modifier.weight(1.15f).padding(end = 10.dp)) { gridBlock() }
+                    // Down by the height of the weekday letters, so the day's own header sits level
+                    // with the first week of the grid rather than above it.
+                    Column(modifier = Modifier.weight(0.85f).padding(top = 30.dp)) { dayBlock() }
+                }
+            } else {
+                gridBlock()
+                Spacer(Modifier.height(8.dp))
+                dayBlock()
             }
         }
 }
