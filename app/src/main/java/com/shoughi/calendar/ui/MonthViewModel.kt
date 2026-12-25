@@ -675,7 +675,8 @@ class MonthViewModel(application: Application) : AndroidViewModel(application) {
         recurrenceWeekday: java.time.DayOfWeek? = null,
         recurrenceWeekOfMonth: Int? = null,
         until: java.time.LocalDate? = null,
-        zone: java.time.ZoneId? = null
+        zone: java.time.ZoneId? = null,
+        travelMinutes: Int = 0
     ) {
         viewModelScope.launch {
             if (id == null) {
@@ -700,6 +701,10 @@ class MonthViewModel(application: Application) : AndroidViewModel(application) {
                     zone = zone
                 )
                 if (until != null) repository.setUntil(saved, until)
+                database.eventDao().setTravel(saved, travelMinutes)
+                // A new event's reminders are armed here too. They were not: only an edit re-armed
+                // them, so an event made in the editor stayed silent until the next reboot.
+                repository.byId(saved)?.let { armReminders(it) }
             } else {
                 repository.update(
                     id = id,
@@ -715,6 +720,7 @@ class MonthViewModel(application: Application) : AndroidViewModel(application) {
                     note = note,
                     url = url
                 )
+                database.eventDao().setTravel(id, travelMinutes)
                 scheduler.cancelAll(id)
                 repository.byId(id)?.let { armReminders(it) }
             }
@@ -746,6 +752,14 @@ class MonthViewModel(application: Application) : AndroidViewModel(application) {
                 scheduler.schedule(
                     event.id, index, event.title, startAt, trigger, event.calendarId, sound
                 )
+            }
+        }
+        // And when to set off, if he has said how long the journey takes.
+        val leaveAtMoment = com.shoughi.calendar.domain.TravelTime.leaveAt(event.start, event.travelMinutes)
+        if (leaveAtMoment != null) {
+            val leaveAt = leaveAtMoment.atZone(zone).toInstant().toEpochMilli()
+            if (leaveAt > System.currentTimeMillis()) {
+                scheduler.scheduleLeave(event.id, event.title, startAt, leaveAt, event.calendarId, sound)
             }
         }
     }

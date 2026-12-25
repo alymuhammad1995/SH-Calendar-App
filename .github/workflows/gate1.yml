@@ -107,9 +107,9 @@ jobs:
             sleep 10
             adb shell am force-stop com.shoughi.calendar
 
-            echo "5. and every row is still there, at version 21"
+            echo "5. and every row is still there, at version 22"
             adb shell run-as com.shoughi.calendar cat databases/sh-calendar.db > ci/after.db
-            python3 ci/check-database.py ci/after.db 21
+            python3 ci/check-database.py ci/after.db 22
 
 
   gate1:

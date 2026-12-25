@@ -41,6 +41,8 @@ data class EventEntity(
      * travels with the phone. A flight at nine in the morning is nine in the morning where it leaves.
      */
     val zoneId: String? = null,
+    /** Minutes of travel to reach the place, for the "time to leave" alarm. Zero for none. */
+    val travelMinutes: Int = 0,
     /** The colour he picked for this event alone, or null to wear its calendar's colour. */
     val colorArgb: Long? = null,
     /** The event's id on Google's side once it is synced, or null for an event that lives here only. */

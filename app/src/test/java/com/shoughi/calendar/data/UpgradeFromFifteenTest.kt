@@ -93,7 +93,7 @@ class UpgradeFromFifteenTest {
                 CalendarDatabase.MIGRATION_13_14, CalendarDatabase.MIGRATION_14_15,
                 CalendarDatabase.MIGRATION_15_16, CalendarDatabase.MIGRATION_16_17,
                 CalendarDatabase.MIGRATION_17_18, CalendarDatabase.MIGRATION_18_19,
-                CalendarDatabase.MIGRATION_19_20, CalendarDatabase.MIGRATION_20_21
+                CalendarDatabase.MIGRATION_19_20, CalendarDatabase.MIGRATION_20_21, CalendarDatabase.MIGRATION_21_22
             )
             .allowMainThreadQueries()
             .build()
@@ -115,6 +115,8 @@ class UpgradeFromFifteenTest {
         assertEquals("https://example.com/x", event.url)
         assertEquals("WEEKLY", event.recurrence)
         assertEquals(1L, event.calendarId)
+        // The column the upgrade added: an old event has no travel time, and reading it must not fail.
+        assertEquals(0, event.travelMinutes)
         assertEquals(60, event.durationMinutes)
         assertEquals(10, event.reminderMinutesBefore)
     }

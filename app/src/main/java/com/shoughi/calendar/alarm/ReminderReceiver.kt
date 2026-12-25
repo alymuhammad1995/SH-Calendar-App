@@ -29,6 +29,7 @@ class ReminderReceiver : BroadcastReceiver() {
         val startAt = intent.getLongExtra(EXTRA_START_AT, 0L)
         val calendarId = intent.getLongExtra(EXTRA_CALENDAR_ID, 1L)
         val sound = intent.getStringExtra(EXTRA_SOUND)
+        val leaving = intent.getBooleanExtra(EXTRA_LEAVE, false)
 
         // Snooze: take the reminder out of the shade and put the same one back ten minutes from now.
         // The alarm it arms posts this same notification when it fires, so nothing else has to know.
@@ -37,7 +38,17 @@ class ReminderReceiver : BroadcastReceiver() {
             ReminderScheduler(context).snooze(eventId, title, startAt, calendarId, sound)
             return
         }
-        val body = if (startAt > 0) {
+        val body = if (leaving && startAt > 0) {
+            val at = java.time.Instant.ofEpochMilli(startAt).atZone(java.time.ZoneId.systemDefault())
+            localized.getString(
+                R.string.leave_now_body,
+                com.shoughi.calendar.domain.DateNames.clock(
+                    at.hour,
+                    at.minute,
+                    com.shoughi.calendar.LanguageSetting.isArabic(context)
+                )
+            )
+        } else if (startAt > 0) {
             val at = java.time.Instant.ofEpochMilli(startAt).atZone(java.time.ZoneId.systemDefault())
             // The app's language, not the phone's: the date and the clock are written in the same
             // language as the app, so an English app never posts an Arabic reminder.
@@ -85,6 +96,9 @@ class ReminderReceiver : BroadcastReceiver() {
     }
 
     companion object {
+        /** True on the one alarm that says it is time to leave, rather than that something starts. */
+        const val EXTRA_LEAVE = "leave"
+
         const val CHANNEL_ID = "event_reminders"
         const val EXTRA_CALENDAR_ID = "calendar_id"
         const val EXTRA_SOUND = "calendar_sound"

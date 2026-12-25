@@ -57,6 +57,10 @@
     <string name="welcome_start">يلا نبدأ</string>
     <string name="print_month">طباعة الشهر</string>
     <string name="print_agenda">طباعة الأجندة</string>
+    <string name="editor_travel">وقت التنقّل</string>
+    <string name="editor_travel_none">بدون</string>
+    <string name="editor_travel_minutes">%1$s دقيقة</string>
+    <string name="leave_now_body">حان وقت المغادرة · %1$s</string>
     <string name="settings_icon">شعار التطبيق</string>
     <string name="icon_date">التاريخ</string>
     <string name="icon_fixed">ثابت</string>

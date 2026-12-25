@@ -40,7 +40,9 @@ data class CalendarEvent(
     val recurrenceWeekday: java.time.DayOfWeek? = null,
     val recurrenceWeekOfMonth: Int? = null,
     /** The zone the wall time belongs to, or null when the event travels with the phone. */
-    val zone: ZoneId? = null
+    val zone: ZoneId? = null,
+    /** Minutes of travel to reach the place, or zero when he has not said. */
+    val travelMinutes: Int = 0
 ) {
     /** The series rules as one value, for whoever expands them. */
     val repeatSpec: RecurrenceSpec
@@ -261,7 +263,8 @@ class EventRepository(private val dao: EventDao, private val zone: ZoneId = Zone
         recurrenceWeekday = event.recurrenceWeekday?.value,
         recurrenceWeekOfMonth = event.recurrenceWeekOfMonth,
         zoneId = event.zone?.id,
-        colorArgb = event.colorArgb
+        colorArgb = event.colorArgb,
+        travelMinutes = event.travelMinutes
     )
 
     private fun EventEntity.toDomain(zone: ZoneId) = CalendarEvent(
@@ -286,6 +289,7 @@ class EventRepository(private val dao: EventDao, private val zone: ZoneId = Zone
         recurrenceCount = recurrenceCount,
         recurrenceWeekday = recurrenceWeekday?.let { java.time.DayOfWeek.of(it) },
         recurrenceWeekOfMonth = recurrenceWeekOfMonth,
-        zone = zoneId?.let { runCatching { ZoneId.of(it) }.getOrNull() }
+        zone = zoneId?.let { runCatching { ZoneId.of(it) }.getOrNull() },
+        travelMinutes = travelMinutes
     )
 }

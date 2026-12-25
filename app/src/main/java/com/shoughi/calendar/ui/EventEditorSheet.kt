@@ -81,7 +81,9 @@ internal data class EventDraft(
     val recurrenceWeekOfMonth: Int? = null,
     val until: LocalDate? = null,
     /** The zone the wall time belongs to, or null when the event travels with the phone. */
-    val zone: java.time.ZoneId? = null
+    val zone: java.time.ZoneId? = null,
+    /** How long the journey takes, in minutes. Zero means he has not said. */
+    val travelMinutes: Int = 0
 )
 
 @Composable
@@ -150,6 +152,9 @@ internal fun EventEditorSheet(
     var customReminderOpen by remember { mutableStateOf(false) }
     var customReminder by remember { mutableStateOf(initial?.reminders?.maxOrNull() ?: 240) }
     var location by remember { mutableStateOf(initial?.location ?: "") }
+    // How long it takes to get there. The phone can then say when to set off, which is the thing a
+    // calendar is actually for on the morning of.
+    var travelMinutes by remember { mutableStateOf(initial?.travelMinutes ?: 0) }
     var note by remember { mutableStateOf(initial?.note ?: "") }
     var url by remember { mutableStateOf(initial?.url ?: "") }
     var pickerOpen by remember { mutableStateOf(false) }
@@ -608,6 +613,30 @@ internal fun EventEditorSheet(
                 singleLine = true,
                 textStyle = MaterialTheme.typography.bodyMedium
             )
+            // Only worth asking when there is somewhere to go.
+            if (location.isNotBlank()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(R.string.editor_travel),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(
+                        onClick = { travelMinutes = com.shoughi.calendar.domain.TravelTime.next(travelMinutes) },
+                        modifier = Modifier.testTag("editor-travel")
+                    ) {
+                        Text(
+                            text = travelLabel(travelMinutes, arabic),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+            }
             Spacer(Modifier.height(6.dp))
             OutlinedTextField(
                 value = note,
@@ -688,7 +717,8 @@ internal fun EventEditorSheet(
                                 recurrenceWeekOfMonth =
                                     if (recurrence == Recurrence.MONTHLY_WEEKDAY) weekOfMonth else null,
                                 until = if (endMode == RepeatEnd.DATE) repeatUntil else null,
-                                zone = eventZone
+                                zone = eventZone,
+                                travelMinutes = travelMinutes
                             )
                         )
                     }
@@ -766,6 +796,13 @@ private fun StepRow(
             Text("+", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
+}
+
+/** "بدون" or "٣٠ دقيقة": the travel time in the words the row shows. */
+@Composable
+internal fun travelLabel(minutes: Int, arabic: Boolean): String = when {
+    minutes <= 0 -> stringResource(R.string.editor_travel_none)
+    else -> stringResource(R.string.editor_travel_minutes, DateNames.digits(minutes, arabic))
 }
 
 @Composable
