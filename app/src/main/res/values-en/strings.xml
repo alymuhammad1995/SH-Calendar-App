@@ -99,6 +99,11 @@
     <string name="search_range_year">This year</string>
     <string name="search_place">Place</string>
     <string name="search_placeholder">Search events</string>
+    <string name="empty_day_hint">Tap + to add an event</string>
+    <string name="empty_day_hint_drag">Drag in the grid to create an event</string>
+    <string name="search_empty_hint">Try another word</string>
+    <string name="tasks_empty">No tasks</string>
+    <string name="tasks_empty_hint">Type a task below and add it</string>
     <string name="search_no_results">No results</string>
     <string name="tasks_all">All</string>
     <string name="tasks_new_list">New list</string>

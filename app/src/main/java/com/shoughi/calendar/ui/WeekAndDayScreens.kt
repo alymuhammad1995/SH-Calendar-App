@@ -21,6 +21,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.outlined.EventAvailable
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.ui.text.style.TextOverflow
@@ -240,16 +241,13 @@ fun WeekScreenContent(
             }
         }
         if (weekEvents.isEmpty()) {
-            Box(
-                modifier = Modifier.fillMaxSize().padding(bottom = 120.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = stringResource(R.string.week_no_events),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            EmptyState(
+                icon = Icons.Outlined.EventAvailable,
+                title = stringResource(R.string.week_no_events),
+                hint = stringResource(R.string.empty_day_hint),
+                tag = "week-empty",
+                modifier = Modifier.padding(bottom = 120.dp)
+            )
         }
         }
     }
@@ -362,13 +360,12 @@ fun DayScreenContent(
                 .clip(RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp))
         ) {
             if (events.isEmpty()) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(
-                        text = stringResource(R.string.month_no_events),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                EmptyState(
+                    icon = Icons.Outlined.EventAvailable,
+                    title = stringResource(R.string.month_no_events),
+                    hint = stringResource(R.string.empty_day_hint_drag),
+                    tag = "day-empty"
+                )
             }
             DayColumn(
                 events = EventLayout.forDay(events, date),

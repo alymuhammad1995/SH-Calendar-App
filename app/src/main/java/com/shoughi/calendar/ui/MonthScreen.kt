@@ -34,6 +34,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.outlined.EventAvailable
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
@@ -311,11 +312,13 @@ fun MonthScreenContent(
                     .verticalScroll(rememberScrollState())
             ) {
                 if (selectedEvents.isEmpty() && selectedTasks.isEmpty()) {
-                    Text(
-                        text = stringResource(R.string.month_no_events),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(vertical = 12.dp)
+                    EmptyState(
+                        icon = Icons.Outlined.EventAvailable,
+                        title = stringResource(R.string.month_no_events),
+                        hint = stringResource(R.string.empty_day_hint),
+                        tag = "month-day-empty",
+                        fill = false,
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
                     )
                 } else {
                     selectedEvents.forEach { event ->

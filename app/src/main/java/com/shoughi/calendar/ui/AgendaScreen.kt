@@ -100,7 +100,7 @@ fun AgendaScreenContent(
             }
         }
         if (grouped.isEmpty()) {
-            EmptyAgenda(modifier = Modifier.fillMaxSize().testTag("agenda-empty"))
+            EmptyAgenda(modifier = Modifier.fillMaxSize())
         } else {
             val listState = androidx.compose.foundation.lazy.rememberLazyListState()
             // Nothing after the last day is a wall; the agenda asks for another stretch of days
@@ -147,28 +147,13 @@ fun AgendaScreenContent(
 
 @Composable
 private fun EmptyAgenda(modifier: Modifier = Modifier) {
-    Box(modifier = modifier.padding(bottom = 80.dp), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(
-                imageVector = Icons.Outlined.EventAvailable,
-                contentDescription = null,
-                modifier = Modifier.size(40.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-            )
-            Text(
-                text = stringResource(R.string.agenda_empty),
-                modifier = Modifier.padding(top = 10.dp),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Text(
-                text = stringResource(R.string.agenda_empty_hint),
-                modifier = Modifier.padding(top = 4.dp),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
+    EmptyState(
+        icon = Icons.Outlined.EventAvailable,
+        title = stringResource(R.string.agenda_empty),
+        hint = stringResource(R.string.agenda_empty_hint),
+        tag = "agenda-empty",
+        modifier = modifier.padding(bottom = 80.dp)
+    )
 }
 
 @Composable

@@ -99,6 +99,11 @@
     <string name="search_range_year">هذه السنة</string>
     <string name="search_place">المكان</string>
     <string name="search_placeholder">ابحث في المواعيد</string>
+    <string name="empty_day_hint">اضغط + لإضافة موعد</string>
+    <string name="empty_day_hint_drag">اسحب في الشبكة لإنشاء موعد</string>
+    <string name="search_empty_hint">جرّب كلمة أخرى</string>
+    <string name="tasks_empty">لا مهام</string>
+    <string name="tasks_empty_hint">اكتب مهمة في الأسفل وأضفها</string>
     <string name="search_no_results">لا نتائج</string>
     <string name="tasks_all">الكل</string>
     <string name="tasks_new_list">قائمة جديدة</string>

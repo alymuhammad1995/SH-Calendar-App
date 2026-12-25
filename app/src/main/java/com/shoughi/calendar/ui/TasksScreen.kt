@@ -19,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -184,6 +185,15 @@ fun TasksScreen(
             ) {
                 Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.task_add), tint = MaterialTheme.colorScheme.primary)
             }
+        }
+        if (ordered.isEmpty()) {
+            EmptyState(
+                icon = Icons.Outlined.Checklist,
+                title = stringResource(R.string.tasks_empty),
+                hint = stringResource(R.string.tasks_empty_hint),
+                tag = "tasks-empty"
+            )
+            return@Column
         }
         LazyColumn(
             modifier = Modifier.fillMaxSize().testTag("tasks-list"),
