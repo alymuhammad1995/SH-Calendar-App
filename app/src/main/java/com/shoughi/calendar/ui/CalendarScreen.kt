@@ -418,6 +418,8 @@ fun CalendarScreen(
         }
     }
     val selected = viewModel.selectedDate
+    // A tap he can feel: one for kept, a heavier one for gone, a tick for another day.
+    val haptics = rememberHaptics()
     var pendingDelete by remember { mutableStateOf<Pair<Long, LocalDate>?>(null) }
     var jumpOpen by remember { mutableStateOf(false) }
     // The shapes he has kept, read once and updated when he saves one.
@@ -485,7 +487,7 @@ fun CalendarScreen(
             onPrevious = viewModel::previousMonth,
             onNext = viewModel::nextMonth,
             onToday = viewModel::goToToday,
-            onSelect = { viewModel.select(it) },
+            onSelect = { if (it != selected) haptics.moved(); viewModel.select(it) },
             onEventClick = { id, _ ->
                 // An event read from the phone's own calendar is not ours to edit: it lives in the
                 // app that owns it, and opening this editor would offer a save that changes nothing.
@@ -506,11 +508,11 @@ fun CalendarScreen(
                 editorFor = null
                 sheet = CalendarSheet.EDITOR
             },
-            onSelectDay = { viewModel.select(it); mode = 2 },
-            onPreviousWeek = { viewModel.shiftWeek(-1) },
-            onNextWeek = { viewModel.shiftWeek(1) },
-            onPreviousDay = { viewModel.shiftDay(-1) },
-            onNextDay = { viewModel.shiftDay(1) },
+            onSelectDay = { haptics.moved(); viewModel.select(it); mode = 2 },
+            onPreviousWeek = { haptics.moved(); viewModel.shiftWeek(-1) },
+            onNextWeek = { haptics.moved(); viewModel.shiftWeek(1) },
+            onPreviousDay = { haptics.moved(); viewModel.shiftDay(-1) },
+            onNextDay = { haptics.moved(); viewModel.shiftDay(1) },
             hijriYearAnchor = viewModel.visibleHijriYear,
             onPreviousYear = { viewModel.shiftYear(-1) },
             onNextYear = { viewModel.shiftYear(1) },
@@ -544,9 +546,9 @@ fun CalendarScreen(
             title = event?.title ?: "",
             repeating = event?.recurrence != null &&
                 event.recurrence != com.shoughi.calendar.domain.Recurrence.NONE,
-            onThisOnly = { viewModel.skipOccurrence(id, date); pendingDelete = null },
-            onThisAndFollowing = { viewModel.splitSeries(id, date); pendingDelete = null },
-            onAll = { viewModel.deleteSeries(id); pendingDelete = null },
+            onThisOnly = { viewModel.skipOccurrence(id, date); pendingDelete = null; haptics.deleted() },
+            onThisAndFollowing = { viewModel.splitSeries(id, date); pendingDelete = null; haptics.deleted() },
+            onAll = { viewModel.deleteSeries(id); pendingDelete = null; haptics.deleted() },
             onCancel = { pendingDelete = null }
         )
     }
@@ -568,9 +570,9 @@ fun CalendarScreen(
             selectedList = selectedTaskList,
             onSelectList = { list -> selectedTaskList = list },
             onAddList = { name -> viewModel.addTaskList(name) },
-            onAdd = { title -> viewModel.addTask(title, listName = selectedTaskList ?: "") },
+            onAdd = { title -> viewModel.addTask(title, listName = selectedTaskList ?: ""); haptics.saved() },
             onToggle = { id, done -> viewModel.toggleTask(id, done) },
-            onDelete = { id -> viewModel.deleteTask(id) },
+            onDelete = { id -> viewModel.deleteTask(id); haptics.deleted() },
             onCyclePriority = { id, priority -> viewModel.cycleTaskPriority(id, priority) },
             onCycleRepeat = { id, rule -> viewModel.cycleTaskRepeat(id, rule) },
             onBack = { showTasks = false },
@@ -696,6 +698,8 @@ fun CalendarScreen(
                 },
                 weekNumbers = WeekNumbersSetting.get(context),
                 onWeekNumbers = { shown -> WeekNumbersSetting.set(context, shown) },
+                haptics = HapticsSetting.enabled(context),
+                onHaptics = { on -> HapticsSetting.setEnabled(context, on) },
                 defaultDuration = EventDefaultsSetting.get(context),
                 onDefaultDuration = { minutes -> EventDefaultsSetting.set(context, minutes) },
                 defaultScreen = DefaultScreenSetting.get(context),
@@ -795,11 +799,13 @@ fun CalendarScreen(
                                 until = draft.until,
                                 zone = draft.zone
                             )
+                            haptics.saved()
                             sheet = CalendarSheet.NONE
                         },
                         onDuplicate = editing?.let { event ->
                             {
                                 viewModel.duplicateEvent(event.id)
+                                haptics.saved()
                                 sheet = CalendarSheet.NONE
                             }
                         },
@@ -840,6 +846,7 @@ fun CalendarScreen(
                                     pendingDelete = event.id to selected
                                 } else {
                                     viewModel.deleteSeries(event.id)
+                                    haptics.deleted()
                                 }
                                 sheet = CalendarSheet.NONE
                             }
@@ -859,7 +866,10 @@ fun CalendarScreen(
                             text, recurrence, reminders, location = location, note = note,
                             recurrenceBasis = basis, pickedDate = pickedDate, colorArgb = colorArgb
                         )
-                        if (ok) sheet = CalendarSheet.NONE
+                        if (ok) {
+                            haptics.saved()
+                            sheet = CalendarSheet.NONE
+                        }
                         ok
                     },
                     onCancel = { sheet = CalendarSheet.NONE }

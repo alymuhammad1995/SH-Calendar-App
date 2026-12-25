@@ -46,6 +46,7 @@
     <string name="settings_device_calendars">تقويم الجهاز</string>
     <string name="settings_declined_events">المواعيد المرفوضة</string>
     <string name="settings_birthdays">أعياد الميلاد</string>
+    <string name="settings_haptics">اهتزاز خفيف</string>
     <string name="settings_week_numbers">أرقام الأسابيع</string>
     <string name="settings_shown">ظاهرة</string>
     <string name="settings_hidden">مخفية</string>

@@ -37,6 +37,7 @@ import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.SettingsBackupRestore
 import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -97,6 +98,9 @@ fun SettingsSheet(
     onBirthdays: (Boolean) -> Unit = {},
     weekNumbers: Boolean = false,
     onWeekNumbers: (Boolean) -> Unit = {},
+    /** Whether a save, a delete and a move between days can be felt. */
+    haptics: Boolean = true,
+    onHaptics: (Boolean) -> Unit = {},
     defaultDuration: Int = EventDefaultsSetting.DEFAULT,
     onDefaultDuration: (Int) -> Unit = {},
     defaultScreen: Int = DefaultScreenSetting.DEFAULT,
@@ -300,6 +304,18 @@ fun SettingsSheet(
                     divider = true,
                     chevron = false,
                     onClick = { onWeekNumbers(!weekNumbers) }
+                )
+                SettingsRow(
+                    icon = Icons.Filled.Vibration,
+                    tint = TintSand,
+                    label = stringResource(R.string.settings_haptics),
+                    value = stringResource(
+                        if (haptics) R.string.settings_shown else R.string.settings_hidden
+                    ),
+                    tag = "row-haptics",
+                    divider = true,
+                    chevron = false,
+                    onClick = { onHaptics(!haptics) }
                 )
                 SettingsRow(
                     icon = Icons.Filled.DateRange,

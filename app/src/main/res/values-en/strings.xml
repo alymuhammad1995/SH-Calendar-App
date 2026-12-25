@@ -45,6 +45,7 @@
     <string name="settings_device_calendars">Phone calendars</string>
     <string name="settings_declined_events">Declined events</string>
     <string name="settings_birthdays">Birthdays</string>
+    <string name="settings_haptics">Light haptics</string>
     <string name="settings_week_numbers">Week numbers</string>
     <string name="settings_shown">Shown</string>
     <string name="settings_hidden">Hidden</string>
