@@ -112,6 +112,8 @@ fun MonthScreenContent(
     today: LocalDate = LocalDate.now(),
     /** Print the week number in the margin, when he has asked for it. */
     showWeekNumbers: Boolean = false,
+    /** Tapping the month's name asks to jump somewhere else. */
+    onJumpToDate: () -> Unit = {},
     modifier: Modifier = Modifier,
     onPrevious: () -> Unit = {},
     onNext: () -> Unit = {},
@@ -170,7 +172,12 @@ fun MonthScreenContent(
                         } else {
                             DateNames.gregorianMonth(month.month, arabic) + " " + DateNames.digits(month.year, arabic)
                         },
-                        modifier = Modifier.testTag("month-title").periodAnchor(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable { onJumpToDate() }
+                            .padding(horizontal = 4.dp, vertical = 2.dp)
+                            .testTag("month-title")
+                            .periodAnchor(
                             (if (hijriPrimary) hijriMonthFirst else month.atDay(1)).toString()
                         ),
                         style = MaterialTheme.typography.headlineSmall,

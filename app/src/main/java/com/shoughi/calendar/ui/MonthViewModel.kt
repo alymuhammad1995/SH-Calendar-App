@@ -393,6 +393,22 @@ class MonthViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Straight to a Gregorian month, without paging through the ones in between. */
+    fun jumpToMonth(month: java.time.YearMonth) {
+        visibleMonth = month
+        visibleHijriMonth = com.shoughi.calendar.domain.DateJump.hijriMonthFor(month, hijriAdjustment)
+        if (java.time.YearMonth.from(selectedDate) != month) selectedDate = month.atDay(1)
+    }
+
+    /** Straight to a Hijri month: the grid then shows the Gregorian month its first day falls in. */
+    fun jumpToHijriMonth(year: Int, month: Int) {
+        visibleHijriMonth = HijriDate(year, month, 1)
+        jumpToMonth(
+            com.shoughi.calendar.domain.DateJump.gregorianMonthFor(year, month, hijriAdjustment)
+        )
+        visibleHijriMonth = HijriDate(year, month, 1)
+    }
+
     /** Swaps which calendar is primary, and remembers it. */
     fun changePrimaryCalendar(calendar: PrimaryCalendar) {
         primaryCalendar = calendar

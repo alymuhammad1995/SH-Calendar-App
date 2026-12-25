@@ -35,6 +35,7 @@
     <string name="settings_week_numbers">أرقام الأسابيع</string>
     <string name="settings_shown">ظاهرة</string>
     <string name="settings_hidden">مخفية</string>
+    <string name="jump_to_date">انتقل إلى</string>
     <string name="settings_week_start">أول أيام الأسبوع</string>
     <string name="settings_month_display">عرض الشهر</string>
     <string name="settings_primary_calendar">التقويم الأساسي</string>

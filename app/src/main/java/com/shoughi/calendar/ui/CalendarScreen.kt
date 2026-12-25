@@ -349,6 +349,7 @@ fun CalendarScreen(
     }
     val selected = viewModel.selectedDate
     var pendingDelete by remember { mutableStateOf<Pair<Long, LocalDate>?>(null) }
+    var jumpOpen by remember { mutableStateOf(false) }
     // Deleting is a tap and a mistake; the event waits in the shade for a few seconds so it can be
     // taken back, which is kinder than asking "are you sure" before every delete.
     val snackbar = remember { androidx.compose.material3.SnackbarHostState() }
@@ -414,6 +415,7 @@ fun CalendarScreen(
             onEventClick = { id, _ -> editorFor = id; sheet = CalendarSheet.EDITOR },
             onEventTimeChanged = { id, start, duration -> viewModel.changeEventTime(id, start, duration) },
             showWeekNumbers = WeekNumbersSetting.get(context),
+            onJumpToDate = { jumpOpen = true },
             onCreateRange = { start, duration ->
                 // Drawing on empty space is the fastest way to a time he already knows: the editor
                 // opens on that slot with that length, and he only has to name it.
@@ -432,6 +434,24 @@ fun CalendarScreen(
             onSelectMonth = { viewModel.select(it.atDay(1)); mode = 0 },
             onAdd = { editorFor = null; sheet = CalendarSheet.EDITOR },
             modifier = Modifier.padding(padding)
+        )
+    }
+
+    if (jumpOpen) {
+        JumpToDateDialog(
+            hijriPrimary = viewModel.primaryCalendar == PrimaryCalendar.HIJRI,
+            hijriAdjustment = viewModel.hijriAdjustment,
+            arabic = arabic,
+            current = viewModel.visibleMonth,
+            onPickGregorian = { month ->
+                viewModel.jumpToMonth(month)
+                jumpOpen = false
+            },
+            onPickHijri = { year, month ->
+                viewModel.jumpToHijriMonth(year, month)
+                jumpOpen = false
+            },
+            onDismiss = { jumpOpen = false }
         )
     }
 
@@ -684,6 +704,7 @@ fun CalendarScreenContent(
     onEventTimeChanged: (Long, java.time.LocalDateTime, Int) -> Unit = { _, _, _ -> },
     /** Print the week number in the month's margin. */
     showWeekNumbers: Boolean = false,
+    onJumpToDate: () -> Unit = {},
     /** A hold and drag on empty space in the week or day grid: where it began and how long it ran. */
     onCreateRange: (java.time.LocalDateTime, Int) -> Unit = { _, _ -> },
     onPreviousWeek: () -> Unit = {},
@@ -743,6 +764,7 @@ fun CalendarScreenContent(
                 // setting looked dead however the picker was tapped.
                 density = density,
                 showWeekNumbers = showWeekNumbers,
+                onJumpToDate = onJumpToDate,
                 eventsByDate = eventsByDate,
                 tasksByDate = tasksByDate,
                 arabic = arabic,
