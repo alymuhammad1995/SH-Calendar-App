@@ -34,7 +34,12 @@ if not any(row[0] == "work" for row in calendars):
     print("the calendar did not survive the upgrade")
     sys.exit(1)
 
-# The columns added since have to be there and be harmless.
+# The columns added since have to be there and be harmless. Before the upgrade they are absent by
+# definition, so this part is only asked of a database that has been through it.
+if expected_version <= 15:
+    print("ok (before the upgrade)")
+    sys.exit(0)
+
 columns = [row[1] for row in db.execute("PRAGMA table_info(events)").fetchall()]
 for column in ("recurrenceInterval", "recurrenceCount", "recurrenceWeekday", "recurrenceWeekOfMonth", "zoneId"):
     if column not in columns:
