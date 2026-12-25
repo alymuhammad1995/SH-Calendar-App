@@ -3,6 +3,11 @@ package com.shoughi.calendar.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -54,6 +59,8 @@ fun TasksScreen(
     onAdd: (String) -> Unit = {},
     onToggle: (Long, Boolean) -> Unit = { _, _ -> },
     onDelete: (Long) -> Unit = {},
+    /** Tapping the bar beside a task walks it: ordinary, important, urgent. */
+    onCyclePriority: (Long, Int) -> Unit = { _, _ -> },
     onBack: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -127,6 +134,25 @@ fun TasksScreen(
                             checked = task.done,
                             onCheckedChange = { onToggle(task.id, it) },
                             modifier = Modifier.testTag("task-check-${task.title}")
+                        )
+                        // What matters, in one tap: ordinary, important, urgent, round again. A
+                        // short bar beside the title rather than a word, so a list of tasks stays a
+                        // list of tasks and not a column of labels.
+                        Box(
+                            modifier = Modifier
+                                .padding(end = 8.dp)
+                                .width(4.dp)
+                                .height(28.dp)
+                                .clip(RoundedCornerShape(2.dp))
+                                .background(
+                                    when (task.priority) {
+                                        2 -> MaterialTheme.colorScheme.error
+                                        1 -> MaterialTheme.colorScheme.primary
+                                        else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+                                    }
+                                )
+                                .clickable { onCyclePriority(task.id, task.priority) }
+                                .testTag("task-priority-${task.title}")
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(

@@ -7,7 +7,9 @@ data class Task(
     val id: Long,
     val title: String,
     val dueDate: LocalDate? = null,
-    val done: Boolean = false
+    val done: Boolean = false,
+    /** 0 ordinary, 1 important, 2 urgent. */
+    val priority: Int = 0
 )
 
 /**
@@ -18,6 +20,9 @@ object TaskList {
 
     fun ordered(tasks: List<Task>): List<Task> = tasks.sortedWith(
         compareBy<Task> { it.done }
+            // What matters comes before what is merely soon: an urgent thing due next week is more
+            // of a thing to do today than an ordinary one due tomorrow.
+            .thenByDescending { it.priority }
             .thenBy { it.dueDate ?: LocalDate.MAX }
             .thenBy { it.title }
     )

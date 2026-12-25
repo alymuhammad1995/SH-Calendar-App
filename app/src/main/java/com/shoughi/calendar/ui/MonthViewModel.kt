@@ -301,7 +301,8 @@ class MonthViewModel(application: Application) : AndroidViewModel(application) {
                     id = row.id,
                     title = row.title,
                     dueDate = row.dueDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
-                    done = row.done
+                    done = row.done,
+                    priority = row.priority
                 )
             }
         }
@@ -318,6 +319,11 @@ class MonthViewModel(application: Application) : AndroidViewModel(application) {
 
     fun deleteTask(id: Long) {
         viewModelScope.launch { taskDao.delete(id) }
+    }
+
+    /** Ordinary, important, urgent, and round again. */
+    fun cycleTaskPriority(id: Long, current: Int) {
+        viewModelScope.launch { taskDao.setPriority(id, (current + 1) % 3) }
     }
 
     /** Walks a calendar's default reminder through the offsets people actually use. */

@@ -12,5 +12,10 @@ data class TaskEntity(
     /** ISO date the task is due, or null when it has no date. */
     val dueDate: String? = null,
     val done: Boolean = false,
+    /**
+     * How much it matters: 0 ordinary, 1 important, 2 urgent. Two steps above ordinary is enough to
+     * sort a day by, and a longer ladder is a ladder nobody climbs.
+     */
+    val priority: Int = 0,
     val createdAt: Long = System.currentTimeMillis()
 )

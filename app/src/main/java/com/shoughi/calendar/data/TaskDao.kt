@@ -17,6 +17,9 @@ interface TaskDao {
     @Query("UPDATE tasks SET done = :done WHERE id = :id")
     suspend fun setDone(id: Long, done: Boolean)
 
+    @Query("UPDATE tasks SET priority = :priority WHERE id = :id")
+    suspend fun setPriority(id: Long, priority: Int)
+
     @Query("UPDATE tasks SET title = :title WHERE id = :id")
     suspend fun rename(id: Long, title: String)
 
