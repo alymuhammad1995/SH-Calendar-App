@@ -302,7 +302,9 @@ class MonthViewModel(application: Application) : AndroidViewModel(application) {
                     title = row.title,
                     dueDate = row.dueDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
                     done = row.done,
-                    priority = row.priority
+                    priority = row.priority,
+                    repeat = com.shoughi.calendar.domain.Recurrence.fromStorage(row.repeatRule),
+                    repeatInterval = row.repeatInterval
                 )
             }
         }
@@ -313,8 +315,42 @@ class MonthViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { taskDao.insert(TaskEntity(title = title.trim(), dueDate = dueDate?.toString())) }
     }
 
+    /**
+     * Ticking a task off finishes it, unless it repeats: then it moves to its next day and stays
+     * open, which is what a task that comes back means.
+     */
     fun toggleTask(id: Long, done: Boolean) {
-        viewModelScope.launch { taskDao.setDone(id, done) }
+        viewModelScope.launch {
+            val task = taskDao.byId(id) ?: return@launch
+            val rule = com.shoughi.calendar.domain.Recurrence.fromStorage(task.repeatRule)
+            val due = task.dueDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+            if (done && rule != com.shoughi.calendar.domain.Recurrence.NONE && due != null) {
+                val next = com.shoughi.calendar.domain.TaskRepeat.next(
+                    due = due,
+                    recurrence = rule,
+                    interval = task.repeatInterval,
+                    today = LocalDate.now()
+                )
+                taskDao.setDoneAndDue(id, false, next.toString())
+            } else {
+                taskDao.setDone(id, done)
+            }
+        }
+    }
+
+    /** None, daily, weekly, monthly, and round again. */
+    fun cycleTaskRepeat(id: Long, current: com.shoughi.calendar.domain.Recurrence) {
+        viewModelScope.launch {
+            val order = listOf(
+                com.shoughi.calendar.domain.Recurrence.NONE,
+                com.shoughi.calendar.domain.Recurrence.DAILY,
+                com.shoughi.calendar.domain.Recurrence.WEEKLY,
+                com.shoughi.calendar.domain.Recurrence.MONTHLY
+            )
+            val index = order.indexOf(current).takeIf { it >= 0 } ?: 0
+            val next = order[(index + 1) % order.size]
+            taskDao.setRepeat(id, next.name, 1)
+        }
     }
 
     fun deleteTask(id: Long) {

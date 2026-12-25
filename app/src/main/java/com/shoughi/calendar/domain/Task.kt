@@ -9,7 +9,10 @@ data class Task(
     val dueDate: LocalDate? = null,
     val done: Boolean = false,
     /** 0 ordinary, 1 important, 2 urgent. */
-    val priority: Int = 0
+    val priority: Int = 0,
+    /** A task that comes back rather than ending. */
+    val repeat: Recurrence = Recurrence.NONE,
+    val repeatInterval: Int = 1
 )
 
 /**

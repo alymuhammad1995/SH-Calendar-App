@@ -85,6 +85,10 @@
     <string name="tasks_open_count">%1$s left</string>
     <string name="task_new_placeholder">New task</string>
     <string name="task_add">Add task</string>
+    <string name="task_repeat_once">Once</string>
+    <string name="task_repeat_daily">Daily</string>
+    <string name="task_repeat_weekly">Weekly</string>
+    <string name="task_repeat_monthly">Monthly</string>
     <string name="task_delete">Delete</string>
     <string name="task_late">Late · </string>
     <string name="search_recent">Recent searches</string>

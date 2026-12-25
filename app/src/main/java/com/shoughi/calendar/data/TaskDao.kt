@@ -17,6 +17,16 @@ interface TaskDao {
     @Query("UPDATE tasks SET done = :done WHERE id = :id")
     suspend fun setDone(id: Long, done: Boolean)
 
+    @Query("SELECT * FROM tasks WHERE id = :id")
+    suspend fun byId(id: Long): TaskEntity?
+
+    /** A repeating task is ticked off by moving its day, not by staying done. */
+    @Query("UPDATE tasks SET done = :done, dueDate = :dueDate WHERE id = :id")
+    suspend fun setDoneAndDue(id: Long, done: Boolean, dueDate: String?)
+
+    @Query("UPDATE tasks SET repeatRule = :rule, repeatInterval = :interval WHERE id = :id")
+    suspend fun setRepeat(id: Long, rule: String, interval: Int)
+
     @Query("UPDATE tasks SET priority = :priority WHERE id = :id")
     suspend fun setPriority(id: Long, priority: Int)
 

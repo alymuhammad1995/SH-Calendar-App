@@ -26,6 +26,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -61,6 +62,8 @@ fun TasksScreen(
     onDelete: (Long) -> Unit = {},
     /** Tapping the bar beside a task walks it: ordinary, important, urgent. */
     onCyclePriority: (Long, Int) -> Unit = { _, _ -> },
+    /** Tapping the repeat word walks it: once, daily, weekly, monthly. */
+    onCycleRepeat: (Long, com.shoughi.calendar.domain.Recurrence) -> Unit = { _, _ -> },
     onBack: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -179,6 +182,26 @@ fun TasksScreen(
                                     }
                                 )
                             }
+                        }
+                        // Once, daily, weekly, monthly: one tap walks it, and the word only shows
+                        // when there is something to say.
+                        TextButton(
+                            onClick = { onCycleRepeat(task.id, task.repeat) },
+                            modifier = Modifier.testTag("task-repeat-${task.title}")
+                        ) {
+                            Text(
+                                text = when (task.repeat) {
+                                    com.shoughi.calendar.domain.Recurrence.DAILY ->
+                                        stringResource(R.string.task_repeat_daily)
+                                    com.shoughi.calendar.domain.Recurrence.WEEKLY ->
+                                        stringResource(R.string.task_repeat_weekly)
+                                    com.shoughi.calendar.domain.Recurrence.MONTHLY ->
+                                        stringResource(R.string.task_repeat_monthly)
+                                    else -> stringResource(R.string.task_repeat_once)
+                                },
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                         IconButton(
                             onClick = { onDelete(task.id) },

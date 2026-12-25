@@ -85,6 +85,10 @@
     <string name="tasks_open_count">%1$s متبقية</string>
     <string name="task_new_placeholder">مهمة جديدة</string>
     <string name="task_add">إضافة مهمة</string>
+    <string name="task_repeat_once">مرة</string>
+    <string name="task_repeat_daily">يومي</string>
+    <string name="task_repeat_weekly">أسبوعي</string>
+    <string name="task_repeat_monthly">شهري</string>
     <string name="task_delete">حذف</string>
     <string name="task_late">متأخرة · </string>
     <string name="search_recent">آخر البحث</string>

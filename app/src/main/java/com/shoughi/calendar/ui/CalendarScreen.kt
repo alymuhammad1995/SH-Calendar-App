@@ -493,6 +493,7 @@ fun CalendarScreen(
             onToggle = { id, done -> viewModel.toggleTask(id, done) },
             onDelete = { id -> viewModel.deleteTask(id) },
             onCyclePriority = { id, priority -> viewModel.cycleTaskPriority(id, priority) },
+            onCycleRepeat = { id, rule -> viewModel.cycleTaskRepeat(id, rule) },
             onBack = { showTasks = false },
             modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
         )
