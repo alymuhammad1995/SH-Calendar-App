@@ -784,6 +784,14 @@ fun CalendarScreen(
                 syncStatus = viewModel.syncStatus,
                 onSyncNow = { viewModel.syncNow(context) },
                 onBackup = { viewModel.writeBackup(context) },
+                iconMode = com.shoughi.calendar.IconSetting.mode(context),
+                onIconMode = { mode ->
+                    com.shoughi.calendar.IconSetting.set(context, mode)
+                    // Recorded now and applied when he has left the screen: disabling the alias a
+                    // running task came from finishes that task, which is how the published app used
+                    // to drop people back to the launcher.
+                    com.shoughi.calendar.IconSwitcher.sync(context)
+                },
                 todayNotification = com.shoughi.calendar.domain.TodayNotificationSetting.enabled(context),
                 onTodayNotification = { on ->
                     com.shoughi.calendar.domain.TodayNotificationSetting.setEnabled(context, on)

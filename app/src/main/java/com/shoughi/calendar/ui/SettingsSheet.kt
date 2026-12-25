@@ -125,6 +125,9 @@ fun SettingsSheet(
     /** Whether a backup is written every night at three. */
     autoBackup: Boolean = false,
     onAutoBackup: (Boolean) -> Unit = {},
+    /** Whether the launcher icon follows the date or stays the same. */
+    iconMode: com.shoughi.calendar.IconMode = com.shoughi.calendar.IconMode.DATE,
+    onIconMode: (com.shoughi.calendar.IconMode) -> Unit = {},
     /** Whether today's events sit in the shade all day. */
     todayNotification: Boolean = false,
     onTodayNotification: (Boolean) -> Unit = {},
@@ -373,6 +376,27 @@ fun SettingsSheet(
                     divider = true,
                     chevron = true,
                     onClick = { page = SettingsPage.HIJRI_DATE }
+                )
+                SettingsRow(
+                    icon = Icons.Filled.DateRange,
+                    tint = TintViolet,
+                    label = stringResource(R.string.settings_icon),
+                    value = stringResource(
+                        if (iconMode == com.shoughi.calendar.IconMode.FIXED) R.string.icon_fixed
+                        else R.string.icon_date
+                    ),
+                    tag = "row-icon",
+                    divider = true,
+                    chevron = false,
+                    onClick = {
+                        onIconMode(
+                            if (iconMode == com.shoughi.calendar.IconMode.FIXED) {
+                                com.shoughi.calendar.IconMode.DATE
+                            } else {
+                                com.shoughi.calendar.IconMode.FIXED
+                            }
+                        )
+                    }
                 )
                 SettingsRow(
                     icon = Icons.Filled.Notifications,

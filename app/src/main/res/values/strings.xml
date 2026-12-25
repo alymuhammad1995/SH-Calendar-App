@@ -47,6 +47,9 @@
     <string name="settings_declined_events">المواعيد المرفوضة</string>
     <string name="settings_birthdays">أعياد الميلاد</string>
     <string name="settings_today_notification">إشعار مواعيد اليوم</string>
+    <string name="settings_icon">شعار التطبيق</string>
+    <string name="icon_date">التاريخ</string>
+    <string name="icon_fixed">ثابت</string>
     <string name="settings_haptics">اهتزاز خفيف</string>
     <string name="settings_week_numbers">أرقام الأسابيع</string>
     <string name="settings_shown">ظاهرة</string>

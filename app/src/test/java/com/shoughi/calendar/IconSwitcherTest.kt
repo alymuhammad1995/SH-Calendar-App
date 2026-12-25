@@ -63,8 +63,8 @@ class IconSwitcherTest {
 
     @Test
     fun thereIsOneAliasForEveryWeekdayAndDay() {
-        assertEquals(217, IconSwitcher.ALL.size)
-        assertEquals(217, IconSwitcher.ALL.toSet().size)
+        assertEquals(218, IconSwitcher.ALL.size)
+        assertEquals(218, IconSwitcher.ALL.toSet().size)
     }
 
     @Test
@@ -74,6 +74,36 @@ class IconSwitcherTest {
         // And the next day moves it on, again leaving exactly one.
         IconSwitcher.sync(context, monday.plusDays(1))
         assertEquals(listOf("Ic2_22"), enabledAliases())
+    }
+
+    @Test
+    fun aFixedIconStaysOnTheSameAliasWhateverTheDate() {
+        IconSetting.set(context, IconMode.FIXED)
+        IconSwitcher.sync(context, monday)
+        assertEquals(listOf(IconSwitcher.FIXED_ALIAS), enabledAliases())
+        // Tomorrow, and the day after: the icon does not move.
+        IconSwitcher.sync(context, monday.plusDays(1))
+        IconSwitcher.sync(context, monday.plusDays(9))
+        assertEquals(listOf(IconSwitcher.FIXED_ALIAS), enabledAliases())
+    }
+
+    @Test
+    fun choosingTheDateAgainPutsTheDateBack() {
+        IconSetting.set(context, IconMode.FIXED)
+        IconSwitcher.sync(context, monday)
+        assertEquals(listOf(IconSwitcher.FIXED_ALIAS), enabledAliases())
+        IconSetting.set(context, IconMode.DATE)
+        IconSwitcher.sync(context, monday)
+        assertEquals(listOf("Ic1_21"), enabledAliases())
+    }
+
+    @Test
+    fun theChoiceIsRemembered() {
+        assertEquals(IconMode.DATE, IconSetting.mode(context))
+        IconSetting.set(context, IconMode.FIXED)
+        assertEquals(IconMode.FIXED, IconSetting.mode(context))
+        IconSetting.set(context, IconMode.DATE)
+        assertEquals(IconMode.DATE, IconSetting.mode(context))
     }
 
     @Test

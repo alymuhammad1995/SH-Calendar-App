@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The icon that does not change: a calendar page with two rings and no number in it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#0E7C74"
+        android:fillType="evenOdd"
+        android:pathData="M32,30h6v-8h6v8h20v-8h6v8h6a4,4 0 0 1 4,4v44a4,4 0 0 1 -4,4H32a4,4 0 0 1 -4,-4V34a4,4 0 0 1 4,-4zM34,46v30h40V46z" />
+</vector>

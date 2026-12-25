@@ -46,7 +46,7 @@ object IconSwitcher {
 
     /** Records the alias the icon should be on, without touching any component yet. */
     fun request(context: Context, today: LocalDate = LocalDate.now()) {
-        val target = aliasFor(today)
+        val target = aliasForMode(context, today)
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (target == prefs.getString(KEY_LAST, "") && isEnabled(context, target)) {
             prefs.edit().remove(KEY_WANTED).apply()
@@ -64,6 +64,13 @@ object IconSwitcher {
     /** True when a screen is open, which is when a switch must not happen. */
     fun aScreenIsOpen(): Boolean = started > 0
 
+    /** The alias of the icon that never changes. */
+    const val FIXED_ALIAS = "IcFixed"
+
+    /** The alias the icon belongs on: today's date, or the fixed one when he has chosen that. */
+    fun aliasForMode(context: Context, date: LocalDate): String =
+        if (IconSetting.mode(context) == IconMode.FIXED) FIXED_ALIAS else aliasFor(date)
+
     /** The alias today's icon belongs on: the Gregorian day, and the weekday it falls on. */
     fun aliasFor(date: LocalDate): String {
         // Sunday is 0 in the published app's naming, and Monday is 1.
@@ -74,6 +81,7 @@ object IconSwitcher {
     /** Every alias the package declares, so a switch can leave exactly one of them on. */
     val ALL: List<String> = buildList {
         for (day in 0..6) for (number in 1..31) add(name(day, number))
+        add(FIXED_ALIAS)
     }
 
     fun name(weekday: Int, day: Int): String {
