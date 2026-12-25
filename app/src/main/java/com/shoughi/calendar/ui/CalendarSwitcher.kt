@@ -21,6 +21,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.font.FontWeight
@@ -56,6 +58,15 @@ fun CalendarSwitcher(
         )
         val tones = rememberCalendarTones()
         calendars.forEach { calendar ->
+            // The row's own name, and what its dot does, said once so both controls carry it.
+            val shownName = when (calendar.name) {
+                com.shoughi.calendar.domain.HijriOccasions.CALENDAR_NAME ->
+                    stringResource(com.shoughi.calendar.R.string.occasions_calendar)
+                com.shoughi.calendar.domain.NationalOccasions.CALENDAR_NAME ->
+                    stringResource(com.shoughi.calendar.R.string.occasions_national)
+                else -> calendar.name
+            }
+            val colourLabel = stringResource(com.shoughi.calendar.R.string.calendar_color) + " " + shownName
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -71,18 +82,17 @@ fun CalendarSwitcher(
                         .background(Color(calendar.colorArgb))
                         .testTag("calendar-color-${calendar.id}")
                         .clickable { onCycleColor(calendar.id) }
+                        // The dot is a button, so it has to say what pressing it does: a reader
+                        // otherwise announces a small empty circle.
+                        .semantics {
+                            contentDescription = colourLabel
+                        }
                 )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         // The occasions calendar is stored under its Arabic name, which is the row's
                         // identity; what it says on screen follows the app's language.
-                        text = when (calendar.name) {
-                            com.shoughi.calendar.domain.HijriOccasions.CALENDAR_NAME ->
-                                androidx.compose.ui.res.stringResource(com.shoughi.calendar.R.string.occasions_calendar)
-                            com.shoughi.calendar.domain.NationalOccasions.CALENDAR_NAME ->
-                                androidx.compose.ui.res.stringResource(com.shoughi.calendar.R.string.occasions_national)
-                            else -> calendar.name
-                        },
+                        text = shownName,
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.Medium,
                         color = MaterialTheme.colorScheme.onSurface
@@ -121,7 +131,11 @@ fun CalendarSwitcher(
                 Switch(
                     checked = calendar.visible,
                     onCheckedChange = { onToggle(calendar.id) },
-                    modifier = Modifier.testTag("calendar-switch-${calendar.id}")
+                    modifier = Modifier
+                        .testTag("calendar-switch-${calendar.id}")
+                        // A switch with no name is announced as "switch, on", with nothing saying
+                        // which calendar it belongs to.
+                        .semantics { contentDescription = shownName }
                 )
             }
         }
@@ -158,7 +172,9 @@ fun CalendarSwitcher(
                     Switch(
                         checked = calendar.visible,
                         onCheckedChange = { onToggleDevice(calendar.id, it) },
-                        modifier = Modifier.testTag("device-calendar-switch-${calendar.id}")
+                        modifier = Modifier
+                            .testTag("device-calendar-switch-${calendar.id}")
+                            .semantics { contentDescription = calendar.name }
                     )
                 }
             }

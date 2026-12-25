@@ -130,6 +130,9 @@
     <string name="task_repeat_weekly">Weekly</string>
     <string name="task_repeat_monthly">Monthly</string>
     <string name="task_delete">Delete</string>
+    <string name="task_priority_ordinary">Ordinary priority,</string>
+    <string name="task_priority_important">Important,</string>
+    <string name="task_priority_urgent">Urgent,</string>
     <string name="task_late">Late · </string>
     <string name="search_recent">Recent searches</string>
 
@@ -166,6 +169,7 @@
     <string name="delete_this_and_following">This and the following</string>
     <string name="delete_all">Every event in the series</string>
     <string name="settings_font">Font</string>
+    <string name="calendar_color">Colour of</string>
     <string name="calendars_on_phone">On the phone</string>
     <string name="calendars">Calendars</string>
     <string name="calendar_sound_default">System sound</string>

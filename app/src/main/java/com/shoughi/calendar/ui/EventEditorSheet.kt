@@ -32,6 +32,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -226,19 +228,25 @@ internal fun EventEditorSheet(
                 modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                val allDayLabel = stringResource(R.string.editor_all_day)
                 Text(
-                    text = stringResource(R.string.editor_all_day),
+                    text = allDayLabel,
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.weight(1f)
                 )
                 Switch(
                     checked = allDay,
                     onCheckedChange = { allDay = it },
-                    modifier = Modifier.testTag("editor-all-day")
+                    // A switch beside its own label still has to carry the label: a reader reaches
+                    // the switch on its own and would otherwise say only "on" or "off".
+                    modifier = Modifier
+                        .testTag("editor-all-day")
+                        .semantics { contentDescription = allDayLabel }
                 )
             }
 
-            SectionLabel(stringResource(R.string.editor_when))
+            val dateLabel = stringResource(R.string.editor_when)
+            SectionLabel(dateLabel)
             // The day, the way the quick sheet shows it: both calendars spelled out, and a tap opens
             // a grid instead of asking him to type a date.
             Row(
@@ -247,7 +255,10 @@ internal fun EventEditorSheet(
                     .clip(RoundedCornerShape(10.dp))
                     .clickable { pickerOpen = !pickerOpen }
                     .padding(horizontal = 6.dp, vertical = 6.dp)
-                    .testTag("editor-date"),
+                    .testTag("editor-date")
+                    // The date is drawn as two lines of text inside the row; the row itself is the
+                    // button, so it carries the name as well.
+                    .semantics { contentDescription = dateLabel },
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 val hijriShown = HijriConverter.fromGregorian(day, hijriAdjustment)
@@ -323,14 +334,18 @@ internal fun EventEditorSheet(
                 }
             }
 
-            SectionLabel(stringResource(R.string.editor_timezone))
+            val zoneLabel = stringResource(R.string.editor_timezone)
+            SectionLabel(zoneLabel)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(10.dp))
                     .clickable { zonePickerOpen = true }
                     .padding(horizontal = 6.dp, vertical = 8.dp)
-                    .testTag("editor-zone"),
+                    .testTag("editor-zone")
+                    // A row that opens a picker is a button; the value inside it is a child node, so
+                    // without this the row itself is announced as nothing.
+                    .semantics { contentDescription = zoneLabel },
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(

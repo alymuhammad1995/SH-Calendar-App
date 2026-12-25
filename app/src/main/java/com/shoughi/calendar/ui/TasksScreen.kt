@@ -38,6 +38,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
@@ -208,6 +210,11 @@ fun TasksScreen(
                         .testTag("task-row-${task.id}"),
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
                 ) {
+                    val priorityLabel = when (task.priority) {
+                        2 -> stringResource(R.string.task_priority_urgent)
+                        1 -> stringResource(R.string.task_priority_important)
+                        else -> stringResource(R.string.task_priority_ordinary)
+                    }
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
@@ -215,7 +222,10 @@ fun TasksScreen(
                         Checkbox(
                             checked = task.done,
                             onCheckedChange = { onToggle(task.id, it) },
-                            modifier = Modifier.testTag("task-check-${task.title}")
+                            modifier = Modifier
+                                .testTag("task-check-${task.title}")
+                                // Ticking a task is a button, and a button has to say which task.
+                                .semantics { contentDescription = task.title }
                         )
                         // What matters, in one tap: ordinary, important, urgent, round again. A
                         // short bar beside the title rather than a word, so a list of tasks stays a
@@ -235,6 +245,10 @@ fun TasksScreen(
                                 )
                                 .clickable { onCyclePriority(task.id, task.priority) }
                                 .testTag("task-priority-${task.title}")
+                                // A four-pixel bar means nothing to a reader; the level is said.
+                                .semantics {
+                                    contentDescription = priorityLabel + " " + task.title
+                                }
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(

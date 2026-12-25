@@ -130,6 +130,9 @@
     <string name="task_repeat_weekly">أسبوعي</string>
     <string name="task_repeat_monthly">شهري</string>
     <string name="task_delete">حذف</string>
+    <string name="task_priority_ordinary">أهمية عادية ·</string>
+    <string name="task_priority_important">مهمة ·</string>
+    <string name="task_priority_urgent">عاجلة ·</string>
     <string name="task_late">متأخرة · </string>
     <string name="search_recent">آخر البحث</string>
 
@@ -166,6 +169,7 @@
     <string name="delete_this_and_following">من هنا لآخر التكرار</string>
     <string name="delete_all">كل التكرار</string>
     <string name="settings_font">الخط</string>
+    <string name="calendar_color">لون</string>
     <string name="calendars_on_phone">من الجهاز</string>
     <string name="calendars">التقويمات</string>
     <string name="calendar_sound_default">نغمة النظام</string>

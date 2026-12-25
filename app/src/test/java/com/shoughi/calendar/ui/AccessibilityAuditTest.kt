@@ -2,6 +2,7 @@ package com.shoughi.calendar.ui
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -37,9 +38,20 @@ class AccessibilityAuditTest {
             !node.config.contains(SemanticsProperties.ContentDescription) &&
                 !node.config.contains(SemanticsProperties.Text)
         }
+        unnamed.forEach { node ->
+            println(
+                "UNNAMED " + screen + " id=" + node.id + " bounds=" + node.boundsInRoot +
+                    " role=" + node.config.getOrNull(SemanticsProperties.Role) +
+                    " testTag=" + node.config.getOrNull(SemanticsProperties.TestTag)
+            )
+        }
         assertTrue(
             screen + ": " + unnamed.size + " control(s) announce nothing, first at " +
-                unnamed.take(3).joinToString { it.id.toString() },
+                unnamed.take(3).joinToString {
+                    it.id.toString() + " at " + it.boundsInRoot.toString() +
+                        " role=" + it.config.getOrNull(SemanticsProperties.Role) +
+                        " actions=" + it.config.getOrNull(SemanticsActions.OnClick)?.label
+                },
             unnamed.isEmpty()
         )
     }
@@ -118,6 +130,87 @@ class AccessibilityAuditTest {
             }
         }
         assertEveryControlIsNamed("settings")
+    }
+
+    /** The agenda, the tasks, the search and the calendars: the screens the first pass did not reach. */
+    @Test
+    fun theAgendaIsFullyLabelled() = auditCalendar(4, "agenda")
+
+    @Test
+    fun theTasksScreenIsFullyLabelled() {
+        compose.setContent {
+            AppRoot(dark = false) {
+                TasksScreen(
+                    tasks = listOf(
+                        com.shoughi.calendar.domain.Task(
+                            id = 1,
+                            title = "دفع الفاتورة",
+                            dueDate = LocalDate.of(2026, 12, 26),
+                            priority = 1
+                        )
+                    ),
+                    today = LocalDate.of(2026, 12, 25),
+                    lists = listOf("بيت"),
+                    modifier = androidx.compose.ui.Modifier.fillMaxSize()
+                )
+            }
+        }
+        assertEveryControlIsNamed("tasks")
+    }
+
+    @Test
+    fun theSearchScreenIsFullyLabelled() {
+        compose.setContent {
+            AppRoot(dark = false) {
+                SearchScreen(
+                    events = listOf(
+                        com.shoughi.calendar.domain.EventRef(
+                            1,
+                            "قهوة مع سارة",
+                            java.time.LocalDateTime.of(2026, 12, 25, 11, 0),
+                            30
+                        )
+                    ),
+                    modifier = androidx.compose.ui.Modifier.fillMaxSize()
+                )
+            }
+        }
+        assertEveryControlIsNamed("search")
+    }
+
+    @Test
+    fun theCalendarListIsFullyLabelled() {
+        compose.setContent {
+            AppRoot(dark = false) {
+                CalendarSwitcher(
+                    calendars = listOf(
+                        com.shoughi.calendar.domain.CalendarInfo(1, "شخصي", 0xFF0E7C74, true, 10, null),
+                        com.shoughi.calendar.domain.CalendarInfo(2, "شغل", 0xFFB4650A, true, null, null)
+                    ),
+                    modifier = androidx.compose.ui.Modifier.fillMaxSize()
+                )
+            }
+        }
+        assertEveryControlIsNamed("calendars")
+    }
+
+    @Test
+    fun theFullEventEditorIsFullyLabelled() {
+        compose.setContent {
+            AppRoot(dark = false) {
+                EventEditorSheet(
+                    arabic = true,
+                    calendars = listOf(
+                        com.shoughi.calendar.domain.CalendarInfo(1, "شخصي", 0xFF0E7C74, true, 10, null)
+                    ),
+                    initial = null,
+                    startDate = LocalDate.of(2026, 12, 25),
+                    onSave = { _, _ -> },
+                    onCancel = {}
+                )
+            }
+        }
+        assertEveryControlIsNamed("event editor")
     }
 
     @Test
