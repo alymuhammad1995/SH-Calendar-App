@@ -197,6 +197,26 @@ class EventRepository(private val dao: EventDao, private val zone: ZoneId = Zone
      * copy, so the sync can carry the deletion up. An event that never went to Google is removed
      * outright: there is nothing to tell.
      */
+    /**
+     * A copy of an event: same everything, new identity. The copy has never been on Google, so it
+     * carries no remote id and no tombstone, and its skipped occurrences are not carried over - a
+     * copy of a series is a whole series.
+     */
+    suspend fun duplicate(id: Long): Long? {
+        val row = dao.byId(id) ?: return null
+        val now = System.currentTimeMillis()
+        return dao.insert(
+            row.copy(
+                id = 0,
+                remoteId = null,
+                deletedAt = null,
+                exceptions = "",
+                createdAt = now,
+                modifiedAt = now
+            )
+        )
+    }
+
     /** The row as it stands, tombstone included, so a delete can be undone a moment later. */
     suspend fun snapshot(id: Long): EventEntity? = dao.byIdIncludingDeleted(id)
 

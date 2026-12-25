@@ -635,6 +635,38 @@ fun CalendarScreen(
                             )
                             sheet = CalendarSheet.NONE
                         },
+                        onDuplicate = editing?.let { event ->
+                            {
+                                viewModel.duplicateEvent(event.id)
+                                sheet = CalendarSheet.NONE
+                            }
+                        },
+                        onShare = editing?.let { event ->
+                            {
+                                val text = com.shoughi.calendar.domain.EventShare.text(
+                                    title = event.title,
+                                    start = event.start,
+                                    durationMinutes = event.durationMinutes,
+                                    allDay = event.allDay,
+                                    location = event.location,
+                                    note = event.note,
+                                    url = event.url,
+                                    arabic = arabic,
+                                    hijriAdjustment = viewModel.hijriAdjustment
+                                )
+                                val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(android.content.Intent.EXTRA_TEXT, text)
+                                    putExtra(android.content.Intent.EXTRA_SUBJECT, event.title)
+                                }
+                                context.startActivity(
+                                    android.content.Intent.createChooser(
+                                        send,
+                                        context.getString(R.string.editor_share)
+                                    )
+                                )
+                            }
+                        },
                         onDelete = editing?.let { event ->
                             {
                                 // A repeating event asks which occurrences he means; a single one goes.

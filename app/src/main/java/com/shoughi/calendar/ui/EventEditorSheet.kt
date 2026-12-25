@@ -97,6 +97,10 @@ internal fun EventEditorSheet(
     firstDayOfWeek: DayOfWeek = DayOfWeek.SATURDAY,
     onSave: (id: Long?, draft: EventDraft) -> Unit,
     onDelete: (() -> Unit)? = null,
+    /** Copy an event that already exists, and leave this one alone. */
+    onDuplicate: (() -> Unit)? = null,
+    /** Send the event as text: its day, its hours, where it is. */
+    onShare: (() -> Unit)? = null,
     /** Writing it as a sentence is still the fastest way for a simple event, so it stays one tap away. */
     onQuickAdd: (() -> Unit)? = null,
     onCancel: () -> Unit
@@ -570,6 +574,16 @@ internal fun EventEditorSheet(
                         text = stringResource(R.string.delete),
                         color = MaterialTheme.colorScheme.error
                     )
+                }
+            }
+            if (onDuplicate != null) {
+                TextButton(onClick = onDuplicate, modifier = Modifier.testTag("editor-duplicate")) {
+                    Text(stringResource(R.string.editor_duplicate))
+                }
+            }
+            if (onShare != null) {
+                TextButton(onClick = onShare, modifier = Modifier.testTag("editor-share")) {
+                    Text(stringResource(R.string.editor_share))
                 }
             }
             if (onQuickAdd != null) {

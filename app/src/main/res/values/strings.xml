@@ -247,6 +247,8 @@
     <string name="editor_timezone_search">ابحث عن مدينة</string>
     <string name="undo">تراجع</string>
     <string name="delete_done">تم حذف</string>
+    <string name="editor_duplicate">نسخ</string>
+    <string name="editor_share">مشاركة</string>
     <string name="editor_quick_add">كتابة سريعة</string>
     <string name="update_title">إصدار جديد %1$s</string>
     <string name="update_check_title">التحديث</string>

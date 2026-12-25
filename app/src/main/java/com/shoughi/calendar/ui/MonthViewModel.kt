@@ -650,6 +650,16 @@ class MonthViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Copies an event and arms the copy's reminders, since a copy is a new thing to be reminded of. */
+    fun duplicateEvent(eventId: Long) {
+        viewModelScope.launch {
+            val copyId = repository.duplicate(eventId) ?: return@launch
+            repository.byId(copyId)?.let { copy ->
+                if (copy.reminders.isNotEmpty()) armReminders(copy)
+            }
+        }
+    }
+
     /** Puts the last deleted event back, with its id, its reminders and its series intact. */
     fun undoDelete() {
         val last = _deleted.value ?: return
