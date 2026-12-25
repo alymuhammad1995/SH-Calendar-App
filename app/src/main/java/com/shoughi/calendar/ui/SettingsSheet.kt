@@ -131,6 +131,9 @@ fun SettingsSheet(
     /** Whether today's events sit in the shade all day. */
     todayNotification: Boolean = false,
     onTodayNotification: (Boolean) -> Unit = {},
+    /** Whether those words also show on the lock screen. */
+    lockScreen: Boolean = true,
+    onLockScreen: (Boolean) -> Unit = {},
     onRestore: () -> Unit = {},
     onExportIcs: () -> Unit = {},
     onImportIcs: () -> Unit = {},
@@ -410,6 +413,22 @@ fun SettingsSheet(
                     chevron = false,
                     onClick = { onTodayNotification(!todayNotification) }
                 )
+                // Under the line it belongs to, and only while that line is on: a lock-screen row
+                // with nothing to put on the lock screen is a row that lies.
+                if (todayNotification) {
+                    SettingsRow(
+                        icon = Icons.Filled.Lock,
+                        tint = TintSand,
+                        label = stringResource(R.string.settings_lock_screen),
+                        value = stringResource(
+                            if (lockScreen) R.string.settings_shown else R.string.settings_hidden
+                        ),
+                        tag = "row-lock-screen",
+                        divider = true,
+                        chevron = false,
+                        onClick = { onLockScreen(!lockScreen) }
+                    )
+                }
                 SettingsRow(
                     icon = Icons.Filled.Language,
                     tint = inkTint(),

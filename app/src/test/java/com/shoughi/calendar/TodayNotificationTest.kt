@@ -86,4 +86,27 @@ class TodayNotificationTest {
         val lines = TodayNotification.lines(listOf(event(1, 9, 0, "Review")), arabic = false)
         assertEquals(listOf("9:00 AM Review"), lines)
     }
+
+    @Test
+    fun theLockScreenIsOnUntilHeHidesIt() {
+        // Android gives an app no widget for a locked phone any more, so the line's words on the
+        // lock screen are the whole of what this can be, and they are his to switch off.
+        assertTrue(TodayNotificationSetting.onLockScreen(context))
+        TodayNotificationSetting.setOnLockScreen(context, false)
+        assertFalse(TodayNotificationSetting.onLockScreen(context))
+        TodayNotificationSetting.setOnLockScreen(context, true)
+        assertTrue(TodayNotificationSetting.onLockScreen(context))
+    }
+
+    @Test
+    fun theNotificationIsPublicOnTheLockScreenAndPrivateWithout() {
+        assertEquals(
+            android.app.Notification.VISIBILITY_PUBLIC,
+            TodayNotification.visibility(lockScreen = true)
+        )
+        assertEquals(
+            android.app.Notification.VISIBILITY_PRIVATE,
+            TodayNotification.visibility(lockScreen = false)
+        )
+    }
 }

@@ -45,6 +45,7 @@
     <string name="settings_device_calendars">Phone calendars</string>
     <string name="settings_declined_events">Declined events</string>
     <string name="settings_birthdays">Birthdays</string>
+    <string name="settings_lock_screen">On the lock screen</string>
     <string name="settings_today_notification">Today\'s events in the shade</string>
     <string name="welcome_title">Welcome</string>
     <string name="welcome_add_title">Add an event</string>

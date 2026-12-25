@@ -55,6 +55,10 @@ object TodayNotification {
         return if (rest > 0) shown + ("+" + DateNames.digits(rest, arabic)) else shown
     }
 
+    /** Public shows the words on a locked phone; private leaves the line in the shade. */
+    fun visibility(lockScreen: Boolean): Int =
+        if (lockScreen) NotificationCompat.VISIBILITY_PUBLIC else NotificationCompat.VISIBILITY_PRIVATE
+
     /** Writes the line, or takes it away when he has turned it off or the day holds nothing. */
     suspend fun refresh(context: Context) {
         val appContext = context.applicationContext
@@ -95,6 +99,9 @@ object TodayNotification {
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)
+            // Public or private is the whole of the lock-screen question on Android: the words are
+            // shown on a locked phone, or they are not, and the line stays in the shade either way.
+            .setVisibility(visibility(TodayNotificationSetting.onLockScreen(appContext)))
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setContentIntent(open)

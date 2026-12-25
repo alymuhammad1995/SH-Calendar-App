@@ -830,6 +830,12 @@ fun CalendarScreen(
                     com.shoughi.calendar.domain.TodayNotificationSetting.setEnabled(context, on)
                     scope.launch { com.shoughi.calendar.alarm.TodayNotification.refresh(context) }
                 },
+                lockScreen = com.shoughi.calendar.domain.TodayNotificationSetting.onLockScreen(context),
+                onLockScreen = { on ->
+                    com.shoughi.calendar.domain.TodayNotificationSetting.setOnLockScreen(context, on)
+                    // Posted again straight away, because the visibility is fixed when it is built.
+                    scope.launch { com.shoughi.calendar.alarm.TodayNotification.refresh(context) }
+                },
                 autoBackup = com.shoughi.calendar.domain.AutoBackupSetting.enabled(context),
                 onAutoBackup = { on ->
                     com.shoughi.calendar.domain.AutoBackupSetting.setEnabled(context, on)

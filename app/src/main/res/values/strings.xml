@@ -46,6 +46,7 @@
     <string name="settings_device_calendars">تقويم الجهاز</string>
     <string name="settings_declined_events">المواعيد المرفوضة</string>
     <string name="settings_birthdays">أعياد الميلاد</string>
+    <string name="settings_lock_screen">على شاشة القفل</string>
     <string name="settings_today_notification">إشعار مواعيد اليوم</string>
     <string name="welcome_title">أهلاً بيك</string>
     <string name="welcome_add_title">أضف موعد</string>
