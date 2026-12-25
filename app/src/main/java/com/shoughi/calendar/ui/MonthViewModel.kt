@@ -86,6 +86,18 @@ class MonthViewModel(application: Application) : AndroidViewModel(application) {
     /** What the settings sheet says about the last backup or restore. */
     var backupStatus by mutableStateOf<String?>(null)
 
+    /**
+     * A backup file that has been read and is waiting for his yes.
+     *
+     * Restoring replaces everything on the phone, so the file is read first and its contents put in
+     * front of him beside what the phone holds now. A restore he cannot see beforehand is a restore
+     * he finds out about afterwards.
+     */
+    var pendingRestore by mutableStateOf<RestorePreview?>(null)
+
+    /** The file that was read, beside the count of what is on the phone right now. */
+    data class RestorePreview(val backup: CalendarBackup.Backup, val calendars: Int, val events: Int)
+
     /** What the last sync did, or why it did not run. Null before the first attempt. */
     var syncStatus by mutableStateOf<String?>(null)
 
@@ -138,21 +150,11 @@ class MonthViewModel(application: Application) : AndroidViewModel(application) {
 
     fun writeBackup(context: android.content.Context) {
         viewModelScope.launch {
-            val path = runCatching {
-                val calendars = calendarDao.all().map {
-                    CalendarInfo(it.id, it.name, it.colorArgb, it.visible, it.defaultReminderMinutes, it.soundUri)
-                }
-                val events = database.eventDao().all().map { repository.domainOf(it) }
-                val file = backupFile(context)
-                file.writeText(
-                    CalendarBackup.encode(
-                        calendars = calendars,
-                        events = events,
-                        hijriAdjustment = hijriAdjustment
-                    )
-                )
-                file.absolutePath
-            }.getOrNull()
+            // The same writer the nightly job uses: a backup taken by hand and one taken at three in
+            // the morning hold exactly the same thing.
+            val path = com.shoughi.calendar.data.BackupFile
+                .write(context, database, hijriAdjustment)
+                ?.absolutePath
             val words = com.shoughi.calendar.LocaleSupport.wrap(context)
             backupStatus = if (path != null) words.getString(com.shoughi.calendar.R.string.backup_saved, path)
             else words.getString(com.shoughi.calendar.R.string.backup_save_failed)
@@ -173,6 +175,22 @@ class MonthViewModel(application: Application) : AndroidViewModel(application) {
                     .getString(com.shoughi.calendar.R.string.backup_missing, backupFile(context).absolutePath)
                 return@launch
             }
+            // Read, not applied: the window asks first, and the answer comes back as confirmRestore.
+            // The phone's own counts are taken here, in the same pass, so the two sides of the
+            // comparison are read at the same moment.
+            pendingRestore = RestorePreview(
+                backup = backup,
+                calendars = calendarDao.all().size,
+                events = database.eventDao().all().size
+            )
+        }
+    }
+
+    /** His yes on the preview: the file replaces what is on the phone. */
+    fun confirmRestore(context: android.content.Context) {
+        val backup = pendingRestore?.backup ?: return
+        pendingRestore = null
+        viewModelScope.launch {
             database.replaceAll(
                 calendars = backup.calendars.map {
                     CalendarEntity(
@@ -196,6 +214,11 @@ class MonthViewModel(application: Application) : AndroidViewModel(application) {
             backupStatus = com.shoughi.calendar.LocaleSupport.wrap(context)
                 .getString(com.shoughi.calendar.R.string.backup_restored, backup.events.size)
         }
+    }
+
+    /** His no on the preview: nothing is touched. */
+    fun cancelRestore() {
+        pendingRestore = null
     }
 
     /**

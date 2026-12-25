@@ -121,6 +121,9 @@ fun SettingsSheet(
     syncStatus: String? = null,
     onSyncNow: () -> Unit = {},
     onBackup: () -> Unit = {},
+    /** Whether a backup is written every night at three. */
+    autoBackup: Boolean = false,
+    onAutoBackup: (Boolean) -> Unit = {},
     onRestore: () -> Unit = {},
     onExportIcs: () -> Unit = {},
     onImportIcs: () -> Unit = {},
@@ -447,6 +450,18 @@ fun SettingsSheet(
                     divider = false,
                     chevron = true,
                     onClick = onBackup
+                )
+                SettingsRow(
+                    icon = Icons.Filled.Refresh,
+                    tint = TintSand,
+                    label = stringResource(R.string.settings_auto_backup),
+                    value = stringResource(
+                        if (autoBackup) R.string.settings_shown else R.string.settings_hidden
+                    ),
+                    tag = "row-auto-backup",
+                    divider = true,
+                    chevron = false,
+                    onClick = { onAutoBackup(!autoBackup) }
                 )
                 SettingsRow(
                     icon = Icons.Filled.SettingsBackupRestore,

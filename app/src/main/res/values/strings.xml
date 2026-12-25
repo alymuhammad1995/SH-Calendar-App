@@ -56,6 +56,7 @@
     <string name="settings_primary_calendar">التقويم الأساسي</string>
     <string name="settings_hijri_date">التاريخ الهجري</string>
     <string name="settings_backup">النسخ الاحتياطي</string>
+    <string name="settings_auto_backup">نسخ احتياطي تلقائي</string>
     <string name="settings_backup_now">نسخ احتياطي</string>
     <string name="settings_restore">استعادة</string>
     <string name="month_density_compact">مؤشر واحد</string>
@@ -74,6 +75,10 @@
     <string name="backup_saved">تم حفظ نسخة: %1$s</string>
     <string name="backup_save_failed">تعذر حفظ النسخة</string>
     <string name="backup_missing">لا يوجد ملف نسخة صالح في %1$s</string>
+    <string name="restore_title">استعادة نسخة</string>
+    <string name="restore_file_line">الملف فيه %1$s تقويم و%2$s موعد.</string>
+    <string name="restore_phone_line">وفي التطبيق الآن %1$s تقويم و%2$s موعد. الاستعادة تستبدلهم.</string>
+    <string name="restore_confirm">استعادة</string>
     <string name="backup_restored">تمت الاستعادة: %1$d موعد</string>
     <string name="month_previous">الشهر السابق</string>
     <string name="month_next">الشهر التالي</string>

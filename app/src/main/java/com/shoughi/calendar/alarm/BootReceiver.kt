@@ -22,6 +22,9 @@ class BootReceiver : BroadcastReceiver() {
                 val repository = EventRepository(database.eventDao())
                 val sounds = database.calendarDao().all().associate { it.id to it.soundUri }
                 val scheduler = ReminderScheduler(appContext)
+                // The daily backup is booked again too: an alarm does not survive a reboot, and a
+                // backup that quietly stopped when the phone restarted is worse than none.
+                AutoBackup.schedule(appContext)
                 val now = Instant.now()
                 repository.upcoming(now).forEach { event ->
                     val zone = java.time.ZoneId.systemDefault()

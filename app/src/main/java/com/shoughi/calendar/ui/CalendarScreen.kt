@@ -553,6 +553,19 @@ fun CalendarScreen(
         )
     }
 
+    // The restore preview: what the file holds, beside what the phone holds, before anything goes.
+    viewModel.pendingRestore?.let { preview ->
+        RestorePreviewDialog(
+            fileCalendars = preview.backup.calendars.size,
+            fileEvents = preview.backup.events.size,
+            phoneCalendars = preview.calendars,
+            phoneEvents = preview.events,
+            arabic = arabic,
+            onRestore = { viewModel.confirmRestore(context) },
+            onCancel = { viewModel.cancelRestore() }
+        )
+    }
+
     // The update window. The check fills the state above; without this it found a release and showed
     // nothing at all, which is the one outcome worse than not checking.
     if (updateOpen) {
@@ -765,6 +778,16 @@ fun CalendarScreen(
                 syncStatus = viewModel.syncStatus,
                 onSyncNow = { viewModel.syncNow(context) },
                 onBackup = { viewModel.writeBackup(context) },
+                autoBackup = com.shoughi.calendar.domain.AutoBackupSetting.enabled(context),
+                onAutoBackup = { on ->
+                    com.shoughi.calendar.domain.AutoBackupSetting.setEnabled(context, on)
+                    if (on) {
+                        // Booked the moment he asks, so the row means what it says from tonight.
+                        com.shoughi.calendar.alarm.AutoBackup.schedule(context)
+                    } else {
+                        com.shoughi.calendar.alarm.AutoBackup.cancel(context)
+                    }
+                },
                 onRestore = { viewModel.restoreBackup(context) },
                 onExportIcs = { icsExport?.launch("SH-Calendar.ics") },
                 onImportIcs = {

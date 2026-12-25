@@ -55,6 +55,7 @@
     <string name="settings_primary_calendar">Primary calendar</string>
     <string name="settings_hijri_date">Hijri date</string>
     <string name="settings_backup">Backup</string>
+    <string name="settings_auto_backup">Automatic backup</string>
     <string name="settings_backup_now">Back up</string>
     <string name="settings_restore">Restore</string>
     <string name="month_density_compact">One dot</string>
@@ -74,6 +75,10 @@
     <string name="backup_saved">Backup saved: %1$s</string>
     <string name="backup_save_failed">The backup could not be saved</string>
     <string name="backup_missing">No valid backup file at %1$s</string>
+    <string name="restore_title">Restore a backup</string>
+    <string name="restore_file_line">The file holds %1$s calendars and %2$s events.</string>
+    <string name="restore_phone_line">The app now holds %1$s calendars and %2$s events. Restoring replaces them.</string>
+    <string name="restore_confirm">Restore</string>
     <string name="backup_restored">Restored: %1$d events</string>
     <string name="month_previous">Previous month</string>
     <string name="month_next">Next month</string>

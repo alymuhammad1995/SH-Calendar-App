@@ -45,6 +45,10 @@
             android:exported="false" />
 
         <receiver
+            android:name=".alarm.AutoBackupReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".alarm.BootReceiver"
             android:exported="true">
             <intent-filter>
