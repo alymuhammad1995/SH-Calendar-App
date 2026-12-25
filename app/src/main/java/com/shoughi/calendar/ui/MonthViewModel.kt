@@ -42,6 +42,7 @@ class MonthViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = EventRepository(database.eventDao())
     private val calendarDao = database.calendarDao()
     private val taskDao = database.taskDao()
+    private val taskListDao = database.taskListDao()
     private val scheduler = ReminderScheduler(application)
 
     init {
@@ -303,6 +304,7 @@ class MonthViewModel(application: Application) : AndroidViewModel(application) {
                     dueDate = row.dueDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
                     done = row.done,
                     priority = row.priority,
+                    listName = row.listName,
                     repeat = com.shoughi.calendar.domain.Recurrence.fromStorage(row.repeatRule),
                     repeatInterval = row.repeatInterval
                 )
@@ -310,9 +312,28 @@ class MonthViewModel(application: Application) : AndroidViewModel(application) {
         }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    fun addTask(title: String, dueDate: LocalDate? = LocalDate.now()) {
+    fun addTask(title: String, dueDate: LocalDate? = LocalDate.now(), listName: String = "") {
         if (title.isBlank()) return
-        viewModelScope.launch { taskDao.insert(TaskEntity(title = title.trim(), dueDate = dueDate?.toString())) }
+        viewModelScope.launch {
+            taskDao.insert(
+                TaskEntity(title = title.trim(), dueDate = dueDate?.toString(), listName = listName)
+            )
+        }
+    }
+
+    /** The lists he has made, in the order he made them. */
+    val taskLists: StateFlow<List<String>> = taskListDao.observeAll()
+        .map { rows -> rows.map { it.name } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    fun addTaskList(name: String) {
+        val clean = name.trim()
+        if (clean.isEmpty()) return
+        viewModelScope.launch { taskListDao.insert(com.shoughi.calendar.data.TaskListEntity(name = clean)) }
+    }
+
+    fun removeTaskList(id: Long) {
+        viewModelScope.launch { taskListDao.delete(id) }
     }
 
     /**

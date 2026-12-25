@@ -81,6 +81,8 @@
     <string name="back">رجوع</string>
     <string name="search_placeholder">ابحث في المواعيد</string>
     <string name="search_no_results">لا نتائج</string>
+    <string name="tasks_all">الكل</string>
+    <string name="tasks_new_list">قائمة جديدة</string>
     <string name="tasks_title">المهام</string>
     <string name="tasks_none_open">لا مهام متبقية</string>
     <string name="tasks_open_count">%1$s متبقية</string>

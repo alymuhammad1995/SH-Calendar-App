@@ -57,6 +57,12 @@ fun TasksScreen(
     tasks: List<Task>,
     today: LocalDate = LocalDate.now(),
     arabic: Boolean = true,
+    /** The lists he has made, so the chips can offer them. */
+    lists: List<String> = emptyList(),
+    /** The list being looked at, or null for all of them. */
+    selectedList: String? = null,
+    onSelectList: (String?) -> Unit = {},
+    onAddList: (String) -> Unit = {},
     onAdd: (String) -> Unit = {},
     onToggle: (Long, Boolean) -> Unit = { _, _ -> },
     onDelete: (Long) -> Unit = {},
@@ -68,8 +74,12 @@ fun TasksScreen(
     modifier: Modifier = Modifier
 ) {
     var draft by remember { mutableStateOf("") }
-    val ordered = remember(tasks) { TaskList.ordered(tasks) }
+    var newListOpen by remember { mutableStateOf(false) }
+    // Only what belongs to the list he is looking at, or everything when he is looking at all.
+    val shown = remember(tasks, selectedList) { TaskList.inList(tasks, selectedList) }
+    val ordered = remember(shown) { TaskList.ordered(shown) }
     val openCount = ordered.count { !it.done }
+    val counts = remember(tasks) { TaskList.openCounts(tasks) }
 
     Column(modifier = modifier.fillMaxSize().testTag("tasks-screen")) {
         Row(
@@ -92,6 +102,65 @@ fun TasksScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+        }
+        androidx.compose.foundation.layout.FlowRow(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 2.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            androidx.compose.material3.FilterChip(
+                selected = selectedList == null,
+                onClick = { onSelectList(null) },
+                label = { Text(stringResource(R.string.tasks_all)) },
+                modifier = Modifier.testTag("task-list-all")
+            )
+            lists.forEach { list ->
+                androidx.compose.material3.FilterChip(
+                    selected = selectedList == list,
+                    onClick = { onSelectList(list) },
+                    label = {
+                        val open = counts[list] ?: 0
+                        Text(
+                            if (open > 0) list + " · " + DateNames.digits(open, arabic) else list
+                        )
+                    },
+                    modifier = Modifier.testTag("task-list-$list")
+                )
+            }
+            androidx.compose.material3.FilterChip(
+                selected = false,
+                onClick = { newListOpen = true },
+                label = { Text("+") },
+                modifier = Modifier.testTag("task-list-add")
+            )
+        }
+        if (newListOpen) {
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = { newListOpen = false },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            onAddList(draft.ifBlank { "" })
+                            newListOpen = false
+                        },
+                        modifier = Modifier.testTag("new-list-confirm")
+                    ) { Text(stringResource(R.string.editor_save)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { newListOpen = false }) {
+                        Text(stringResource(R.string.close))
+                    }
+                },
+                title = { Text(stringResource(R.string.tasks_new_list)) },
+                text = {
+                    OutlinedTextField(
+                        value = draft,
+                        onValueChange = { draft = it },
+                        modifier = Modifier.testTag("new-list-field"),
+                        singleLine = true
+                    )
+                }
+            )
         }
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp),

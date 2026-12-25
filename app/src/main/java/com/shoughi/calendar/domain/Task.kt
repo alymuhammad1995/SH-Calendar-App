@@ -10,6 +10,8 @@ data class Task(
     val done: Boolean = false,
     /** 0 ordinary, 1 important, 2 urgent. */
     val priority: Int = 0,
+    /** The list it lives in, or empty for the plain list. */
+    val listName: String = "",
     /** A task that comes back rather than ending. */
     val repeat: Recurrence = Recurrence.NONE,
     val repeatInterval: Int = 1
@@ -34,4 +36,12 @@ object TaskList {
 
     fun dueToday(tasks: List<Task>, today: LocalDate): List<Task> =
         ordered(tasks).filter { !it.done && it.dueDate == today }
+
+    /** One list, or everything when the list is null. */
+    fun inList(tasks: List<Task>, list: String?): List<Task> =
+        if (list == null) tasks else tasks.filter { it.listName == list }
+
+    /** How many are still open in each list, so the chips can say what is waiting. */
+    fun openCounts(tasks: List<Task>): Map<String, Int> =
+        tasks.filter { !it.done }.groupingBy { it.listName }.eachCount()
 }

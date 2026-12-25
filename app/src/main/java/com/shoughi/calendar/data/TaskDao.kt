@@ -17,6 +17,9 @@ interface TaskDao {
     @Query("UPDATE tasks SET done = :done WHERE id = :id")
     suspend fun setDone(id: Long, done: Boolean)
 
+    @Query("UPDATE tasks SET listName = :list WHERE id = :id")
+    suspend fun setList(id: Long, list: String)
+
     @Query("SELECT * FROM tasks WHERE id = :id")
     suspend fun byId(id: Long): TaskEntity?
 

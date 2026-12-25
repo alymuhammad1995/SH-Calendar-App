@@ -17,6 +17,8 @@ data class TaskEntity(
      * sort a day by, and a longer ladder is a ladder nobody climbs.
      */
     val priority: Int = 0,
+    /** The list it belongs to, or empty for the plain list. */
+    val listName: String = "",
     /** NONE, DAILY, WEEKLY, MONTHLY or YEARLY: a task that comes back rather than ends. */
     val repeatRule: String = "NONE",
     /** Every N days, weeks, months or years. */

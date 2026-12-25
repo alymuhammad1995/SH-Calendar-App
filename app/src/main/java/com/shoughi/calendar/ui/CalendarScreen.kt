@@ -207,6 +207,9 @@ fun CalendarScreen(
     var showSettings by remember { mutableStateOf(false) }
     var showTasks by remember { mutableStateOf(false) }
     val tasks by viewModel.tasks.collectAsStateWithLifecycle()
+    val taskLists by viewModel.taskLists.collectAsStateWithLifecycle()
+    // Which list the tasks screen is showing: null means all of them.
+    var selectedTaskList by remember { mutableStateOf<String?>(null) }
     // The home screen widget shows the same events; it is refreshed whenever they change.
     androidx.compose.runtime.LaunchedEffect(events) {
         com.shoughi.calendar.widget.CalendarWidgets.refreshAll(context)
@@ -495,7 +498,11 @@ fun CalendarScreen(
         TasksScreen(
             tasks = tasks,
             arabic = arabic,
-            onAdd = { title -> viewModel.addTask(title) },
+            lists = taskLists,
+            selectedList = selectedTaskList,
+            onSelectList = { list -> selectedTaskList = list },
+            onAddList = { name -> viewModel.addTaskList(name) },
+            onAdd = { title -> viewModel.addTask(title, listName = selectedTaskList ?: "") },
             onToggle = { id, done -> viewModel.toggleTask(id, done) },
             onDelete = { id -> viewModel.deleteTask(id) },
             onCyclePriority = { id, priority -> viewModel.cycleTaskPriority(id, priority) },

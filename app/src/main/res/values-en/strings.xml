@@ -81,6 +81,8 @@
     <string name="back">Back</string>
     <string name="search_placeholder">Search events</string>
     <string name="search_no_results">No results</string>
+    <string name="tasks_all">All</string>
+    <string name="tasks_new_list">New list</string>
     <string name="tasks_title">Tasks</string>
     <string name="tasks_none_open">Nothing left to do</string>
     <string name="tasks_open_count">%1$s left</string>
