@@ -210,7 +210,7 @@
     <string name="settings_world_clock">الساعة العالمية</string>
     <string name="world_clock_local">الوقت المحلي</string>
     <string name="world_clock_add">إضافة مدينة</string>
-        <string name="world_clock_count">%1$d مدن</string>
+        <string name="world_clock_count">%1$s مدن</string>
     <string name="world_clock_none">لا توجد مدن</string>
     <string name="world_clock_tomorrow">غدًا</string>
     <string name="world_clock_yesterday">أمس</string>

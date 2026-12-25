@@ -210,7 +210,7 @@
     <string name="settings_world_clock">World clock</string>
     <string name="world_clock_local">Local time</string>
     <string name="world_clock_add">Add a city</string>
-        <string name="world_clock_count">%1$d cities</string>
+        <string name="world_clock_count">%1$s cities</string>
     <string name="world_clock_none">No cities</string>
     <string name="world_clock_tomorrow">tomorrow</string>
     <string name="world_clock_yesterday">yesterday</string>

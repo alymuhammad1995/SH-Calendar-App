@@ -321,7 +321,7 @@ fun SettingsSheet(
                     icon = Icons.Filled.DateRange,
                     tint = TintSand,
                     label = stringResource(R.string.settings_default_duration),
-                    value = durationLabel(defaultDuration),
+                    value = durationLabel(defaultDuration, arabic),
                     tag = "row-default-duration",
                     divider = true,
                     chevron = true,
@@ -376,7 +376,10 @@ fun SettingsSheet(
                     value = if (worldCities.isEmpty()) {
                         stringResource(R.string.world_clock_none)
                     } else {
-                        stringResource(R.string.world_clock_count, worldCities.size)
+                        stringResource(
+                            R.string.world_clock_count,
+                            com.shoughi.calendar.domain.DateNames.digits(worldCities.size, arabic)
+                        )
                     },
                     tag = "row-world-clock",
                     divider = true,
@@ -727,7 +730,7 @@ fun SettingsSheet(
             SettingsCard {
                 EventDefaultsSetting.offered.forEachIndexed { index, minutes ->
                     SettingsRow(
-                        label = durationLabel(minutes),
+                        label = durationLabel(minutes, arabic),
                         chosen = minutes == defaultDuration,
                         tag = "default-duration-$minutes",
                         divider = index > 0,
@@ -932,13 +935,14 @@ private enum class SettingsPage {
 }
 
 /** "ساعة", "نصف ساعة", "ساعتين": a length in the words a person uses for it. */
+/** The same words in the app's own digits: English reads "45 minutes", Arabic reads «٤٥ دقيقة». */
 @Composable
-private fun durationLabel(minutes: Int): String = when (minutes) {
+private fun durationLabel(minutes: Int, arabic: Boolean): String = when (minutes) {
     30 -> stringResource(R.string.duration_half_hour)
     60 -> stringResource(R.string.duration_hour)
     90 -> stringResource(R.string.duration_hour_half)
     120 -> stringResource(R.string.duration_two_hours)
-    else -> stringResource(R.string.duration_minutes, com.shoughi.calendar.domain.DateNames.digits(minutes, true))
+    else -> stringResource(R.string.duration_minutes, com.shoughi.calendar.domain.DateNames.digits(minutes, arabic))
 }
 
 /** The name of a screen in the tabs' own words, so the setting and the tab row agree. */

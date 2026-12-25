@@ -553,6 +553,48 @@ fun CalendarScreen(
         )
     }
 
+    // The update window. The check fills the state above; without this it found a release and showed
+    // nothing at all, which is the one outcome worse than not checking.
+    if (updateOpen) {
+        UpdateDialog(
+            version = updateRelease?.version.orEmpty(),
+            progress = updateProgress,
+            notice = updateNotice,
+            onUpdateNow = {
+                val release = updateRelease
+                if (release != null) {
+                    scope.launch {
+                        updateProgress = 0
+                        val apk = com.shoughi.calendar.data.UpdateChecker.download(
+                            context,
+                            release
+                        ) { percent -> updateProgress = percent }
+                        updateProgress = null
+                        if (apk == null) {
+                            updateNotice = context.getString(R.string.update_failed)
+                        } else {
+                            if (com.shoughi.calendar.data.UpdateInstaller.needsInstallPermission(context)) {
+                                runCatching {
+                                    context.startActivity(
+                                        com.shoughi.calendar.data.UpdateInstaller.permissionIntent(context)
+                                    )
+                                }
+                            }
+                            if (!com.shoughi.calendar.data.UpdateInstaller.install(context, apk)) {
+                                updateNotice = context.getString(R.string.update_permission)
+                            }
+                            updateOpen = false
+                        }
+                    }
+                }
+            },
+            onLater = {
+                updateOpen = false
+                updateProgress = null
+            }
+        )
+    }
+
     // Back leaves the screen you are on before it leaves the app.
     androidx.activity.compose.BackHandler(enabled = showTasks || showSearch || showSettings) {
         when {

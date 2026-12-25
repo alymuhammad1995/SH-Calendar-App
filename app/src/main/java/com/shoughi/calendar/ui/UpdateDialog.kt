@@ -37,6 +37,8 @@ internal fun UpdateDialog(
     progress: Int?,
     /** What to say when the check itself did not get through, or was refused. */
     notice: String? = null,
+    /** Whether the percentage is written in Arabic-Indic digits, as the rest of the screen is. */
+    arabic: Boolean = true,
     onUpdateNow: () -> Unit,
     onLater: () -> Unit
 ) {
@@ -72,7 +74,7 @@ internal fun UpdateDialog(
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        text = "${progress ?: 0}%",
+                        text = com.shoughi.calendar.domain.DateNames.digits(progress ?: 0, arabic) + "%",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

@@ -100,7 +100,9 @@ fun appFontFamily(font: AppFont, arabic: Boolean): FontFamily =
 /** Every text style in the app, in the chosen family, at the weights the screens were drawn at. */
 private fun appTypography(family: FontFamily) = Typography(
     headlineSmall = TextStyle(fontFamily = family, fontWeight = FontWeight.SemiBold, fontSize = 22.sp),
-    titleMedium = TextStyle(fontFamily = family, fontWeight = FontWeight.Medium, fontSize = 16.sp),
+    // SemiBold rather than Medium: every heading in the app is drawn at this weight, and a heading
+    // that weighs the same as the text under it is a line, not a heading.
+    titleMedium = TextStyle(fontFamily = family, fontWeight = FontWeight.SemiBold, fontSize = 16.sp),
     bodyLarge = TextStyle(fontFamily = family, fontSize = 16.sp),
     bodyMedium = TextStyle(fontFamily = family, fontSize = 14.sp),
     labelSmall = TextStyle(fontFamily = family, fontSize = 11.sp)
