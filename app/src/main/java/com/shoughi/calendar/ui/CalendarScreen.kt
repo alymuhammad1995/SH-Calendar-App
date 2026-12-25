@@ -634,6 +634,16 @@ fun CalendarScreen(
                 mode = ThemeSettings.mode,
                 onPick = { picked -> ThemeSettings.set(context, picked) },
                 weekStart = viewModel.firstDayOfWeek,
+                appLock = AppLockSetting.enabled(context),
+                onAppLock = { wanted ->
+                    // Turning it on without a phone lock to ask with would lock him out of his own
+                    // calendar, so the switch stays off and nothing is asked.
+                    if (wanted && !AppLockSetting.available(context)) {
+                        AppLockSetting.set(context, false)
+                    } else {
+                        AppLockSetting.set(context, wanted)
+                    }
+                },
                 deviceCalendars = DeviceCalendarSetting.get(context),
                 onDeviceCalendars = { wanted ->
                     if (!wanted) {

@@ -31,6 +31,10 @@
     <string name="duration_hour">An hour</string>
     <string name="duration_hour_half">An hour and a half</string>
     <string name="duration_two_hours">Two hours</string>
+    <string name="settings_app_lock">Lock the app</string>
+    <string name="lock_title">The calendar is locked</string>
+    <string name="lock_unlock">Unlock</string>
+    <string name="lock_confirm_title">Unlock the calendar</string>
     <string name="settings_device_calendars">Phone calendars</string>
     <string name="settings_birthdays">Birthdays</string>
     <string name="settings_week_numbers">Week numbers</string>

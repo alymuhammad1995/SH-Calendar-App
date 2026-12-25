@@ -15,12 +15,48 @@ import com.shoughi.calendar.ui.theme.ThemeSettings
 
 class MainActivity : ComponentActivity() {
 
+    /** True while the calendar is behind the lock. */
+    private val locked = androidx.compose.runtime.mutableStateOf(false)
+
+    /**
+     * The phone's own confirmation: fingerprint, face, PIN, pattern or password, whichever it has.
+     * The app keeps no secret of its own.
+     */
+    private val confirmCredential = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == RESULT_OK) {
+            com.shoughi.calendar.ui.AppLockSetting.markUnlocked()
+            locked.value = false
+        }
+    }
+
     override fun attachBaseContext(newBase: android.content.Context) {
         super.attachBaseContext(LocaleSupport.wrap(newBase))
     }
 
+    /** Asks for the phone's own confirmation, or gives up quietly if the phone cannot ask. */
+    private fun askToUnlock() {
+        val keyguard = getSystemService(android.app.KeyguardManager::class.java) ?: return
+        if (!keyguard.isDeviceSecure) {
+            // Nothing on the phone to ask with: the lock is not a way to lose his own calendar.
+            locked.value = false
+            return
+        }
+        val intent = keyguard.createConfirmDeviceCredentialIntent(
+            getString(R.string.lock_confirm_title),
+            getString(R.string.lock_title)
+        )
+        if (intent == null) {
+            locked.value = false
+        } else {
+            runCatching { confirmCredential.launch(intent) }.onFailure { locked.value = false }
+        }
+    }
+
     override fun onStart() {
         super.onStart()
+        if (com.shoughi.calendar.ui.AppLockSetting.needsUnlock(this)) locked.value = true
         com.shoughi.calendar.google.GoogleAuth.refreshSilently(this)
         // The launcher icon follows the date, and the switch may only happen while none of our
         // screens is open: this records the right icon and applies it once he leaves.
@@ -79,7 +115,13 @@ class MainActivity : ComponentActivity() {
                             if (arabic) androidx.compose.ui.unit.LayoutDirection.Rtl
                             else androidx.compose.ui.unit.LayoutDirection.Ltr
                     ) {
-                        CalendarScreen(arabic = arabic)
+                        // Locked means locked: the calendar is not drawn behind the lock and then
+                        // covered, it is not drawn at all.
+                        if (locked.value) {
+                            com.shoughi.calendar.ui.LockScreen(onUnlock = { askToUnlock() })
+                        } else {
+                            CalendarScreen(arabic = arabic)
+                        }
                     }
                 }
             }

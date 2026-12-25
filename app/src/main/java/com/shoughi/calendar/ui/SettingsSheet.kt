@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Numbers
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.SettingsBackupRestore
@@ -80,6 +81,8 @@ fun SettingsSheet(
     onPick: (ThemeMode) -> Unit,
     weekStart: java.time.DayOfWeek = java.time.DayOfWeek.SATURDAY,
     onWeekStart: (java.time.DayOfWeek) -> Unit = {},
+    appLock: Boolean = false,
+    onAppLock: (Boolean) -> Unit = {},
     deviceCalendars: Boolean = false,
     onDeviceCalendars: (Boolean) -> Unit = {},
     birthdays: Boolean = false,
@@ -198,6 +201,18 @@ fun SettingsSheet(
                     divider = false,
                     chevron = true,
                     onClick = { page = SettingsPage.WEEK_START }
+                )
+                SettingsRow(
+                    icon = Icons.Filled.Lock,
+                    tint = TintSand,
+                    label = stringResource(R.string.settings_app_lock),
+                    value = stringResource(
+                        if (appLock) R.string.settings_shown else R.string.settings_hidden
+                    ),
+                    tag = "row-app-lock",
+                    divider = true,
+                    chevron = false,
+                    onClick = { onAppLock(!appLock) }
                 )
                 SettingsRow(
                     icon = Icons.Filled.CalendarMonth,
