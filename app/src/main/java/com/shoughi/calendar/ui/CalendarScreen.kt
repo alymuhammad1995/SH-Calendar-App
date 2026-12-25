@@ -320,6 +320,8 @@ fun CalendarScreen(
     var deviceCalendars by remember { mutableStateOf<List<CalendarInfo>>(emptyList()) }
     // Bumped when he switches one of the phone's calendars, so the events are read again.
     var deviceRevision by remember { mutableIntStateOf(0) }
+    // Whether the invitations he said no to are drawn. Shown until he says otherwise.
+    var declinedShown by remember { mutableStateOf(DeviceCalendarSetting.declinedShown(context)) }
     LaunchedEffect(deviceOn, deviceRevision) {
         deviceCalendars = if (!deviceOn || !com.shoughi.calendar.data.DeviceCalendarReader.allowed(context)) {
             emptyList()
@@ -338,7 +340,7 @@ fun CalendarScreen(
             }
         }
     }
-    LaunchedEffect(deviceOn, deviceRevision, rangeStart, expandedEnd, viewModel.visibleMonth) {
+    LaunchedEffect(deviceOn, deviceRevision, declinedShown, rangeStart, expandedEnd, viewModel.visibleMonth) {
         deviceEvents = if (!deviceOn || !com.shoughi.calendar.data.DeviceCalendarReader.allowed(context)) {
             emptyList()
         } else {
@@ -347,6 +349,7 @@ fun CalendarScreen(
                 com.shoughi.calendar.data.DeviceCalendarReader
                     .events(context, rangeStart, expandedEnd)
                     .filter { it.calendarId !in hiddenCalendars }
+                    .filter { declinedShown || !it.declined }
                     .map { device ->
                         com.shoughi.calendar.data.CalendarEvent(
                             id = -device.id,
@@ -664,6 +667,11 @@ fun CalendarScreen(
                     }
                 },
                 deviceCalendars = DeviceCalendarSetting.get(context),
+                declinedShown = declinedShown,
+                onDeclinedShown = { shown ->
+                    declinedShown = shown
+                    DeviceCalendarSetting.setDeclinedShown(context, shown)
+                },
                 onDeviceCalendars = { wanted ->
                     if (!wanted) {
                         DeviceCalendarSetting.set(context, false)

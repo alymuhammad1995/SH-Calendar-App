@@ -43,6 +43,7 @@
     <string name="lock_unlock">Unlock</string>
     <string name="lock_confirm_title">Unlock the calendar</string>
     <string name="settings_device_calendars">Phone calendars</string>
+    <string name="settings_declined_events">Declined events</string>
     <string name="settings_birthdays">Birthdays</string>
     <string name="settings_week_numbers">Week numbers</string>
     <string name="settings_shown">Shown</string>

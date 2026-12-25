@@ -32,7 +32,9 @@ object DeviceCalendarReader {
         val allDay: Boolean,
         val location: String?,
         val note: String?,
-        val colorArgb: Long
+        val colorArgb: Long,
+        /** True when he has said he is not coming: the phone keeps his own answer on the event. */
+        val declined: Boolean = false
     )
 
     fun allowed(context: Context): Boolean =
@@ -90,7 +92,8 @@ object DeviceCalendarReader {
                     android.provider.CalendarContract.Instances.ALL_DAY,
                     android.provider.CalendarContract.Instances.EVENT_LOCATION,
                     android.provider.CalendarContract.Instances.DESCRIPTION,
-                    android.provider.CalendarContract.Instances.CALENDAR_COLOR
+                    android.provider.CalendarContract.Instances.CALENDAR_COLOR,
+                    android.provider.CalendarContract.Instances.SELF_ATTENDEE_STATUS
                 ),
                 null,
                 null,
@@ -116,7 +119,9 @@ object DeviceCalendarReader {
                             allDay = allDay,
                             location = cursor.getString(6)?.trim()?.takeIf { it.isNotEmpty() },
                             note = cursor.getString(7)?.trim()?.takeIf { it.isNotEmpty() },
-                            colorArgb = runCatching { cursor.getLong(8) }.getOrDefault(0L)
+                            colorArgb = runCatching { cursor.getLong(8) }.getOrDefault(0L),
+                            // 2 is "declined" in the attendee status the phone stores on the row.
+                            declined = runCatching { cursor.getInt(9) == 2 }.getOrDefault(false)
                         )
                     )
                 }

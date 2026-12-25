@@ -89,6 +89,9 @@ fun SettingsSheet(
     onAppLock: (Boolean) -> Unit = {},
     deviceCalendars: Boolean = false,
     onDeviceCalendars: (Boolean) -> Unit = {},
+    /** Whether the invitations he declined are drawn from the phone's calendars. */
+    declinedShown: Boolean = true,
+    onDeclinedShown: (Boolean) -> Unit = {},
     birthdays: Boolean = false,
     /** Turning it on may need the contacts permission, which the screen asks for. */
     onBirthdays: (Boolean) -> Unit = {},
@@ -260,6 +263,20 @@ fun SettingsSheet(
                     chevron = false,
                     onClick = { onDeviceCalendars(!deviceCalendars) }
                 )
+                if (deviceCalendars) {
+                    SettingsRow(
+                        icon = Icons.Filled.Remove,
+                        tint = TintSand,
+                        label = stringResource(R.string.settings_declined_events),
+                        value = stringResource(
+                            if (declinedShown) R.string.settings_shown else R.string.settings_hidden
+                        ),
+                        tag = "row-declined-events",
+                        divider = true,
+                        chevron = false,
+                        onClick = { onDeclinedShown(!declinedShown) }
+                    )
+                }
                 SettingsRow(
                     icon = Icons.Filled.DateRange,
                     tint = TintSand,
