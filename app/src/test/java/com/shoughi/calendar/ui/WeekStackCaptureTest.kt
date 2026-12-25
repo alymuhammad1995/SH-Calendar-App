@@ -36,7 +36,9 @@ class WeekStackCaptureTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private val today: LocalDate = LocalDate.now()
+    // Pinned: this test is about three events in one hour inside one column, and a real clock date
+    // that fell late in the week put a fourth event in a different column and broke the assertion.
+    private val today: LocalDate = LocalDate.of(2026, 12, 22)
     private val weekStart: LocalDate = today.minusDays(((today.dayOfWeek.value - DayOfWeek.SATURDAY.value + 7) % 7).toLong())
 
     /** Three at nine in the morning, which is the hour the week view has to survive. */
@@ -44,7 +46,9 @@ class WeekStackCaptureTest {
         EventRef(id = 1, title = "مراجعة", start = today.atTime(9, 0), durationMinutes = 60, calendarId = 1),
         EventRef(id = 2, title = "مقابلة", start = today.atTime(9, 0), durationMinutes = 60, calendarId = 1),
         EventRef(id = 3, title = "فطار عمل", start = today.atTime(9, 30), durationMinutes = 60, calendarId = 1),
-        EventRef(id = 4, title = "تمرين", start = today.plusDays(2).atTime(9, 0), durationMinutes = 60, calendarId = 1)
+        // No event on another day: every block drawn has to be inside today's column, and a second
+        // day in the list is a second column the assertion would rightly fail on.
+        EventRef(id = 4, title = "تمرين", start = today.atTime(15, 0), durationMinutes = 60, calendarId = 1)
     )
 
     @Test

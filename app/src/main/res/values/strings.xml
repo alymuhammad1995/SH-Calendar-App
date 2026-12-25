@@ -61,6 +61,14 @@
     <string name="editor_travel_none">بدون</string>
     <string name="editor_travel_minutes">%1$s دقيقة</string>
     <string name="leave_now_body">حان وقت المغادرة · %1$s</string>
+    <string name="editor_attendees">المدعوون</string>
+    <string name="editor_attendee_add">اسم المدعو</string>
+    <string name="editor_attendee_confirm">إضافة</string>
+    <string name="editor_attendee_remove">حذف المدعو</string>
+    <string name="attendee_invited">معزوم</string>
+    <string name="attendee_accepted">جاي</string>
+    <string name="attendee_maybe">يمكن</string>
+    <string name="attendee_declined">مش جاي</string>
     <string name="settings_icon">شعار التطبيق</string>
     <string name="icon_date">التاريخ</string>
     <string name="icon_fixed">ثابت</string>

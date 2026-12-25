@@ -17,6 +17,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -83,7 +86,9 @@ internal data class EventDraft(
     /** The zone the wall time belongs to, or null when the event travels with the phone. */
     val zone: java.time.ZoneId? = null,
     /** How long the journey takes, in minutes. Zero means he has not said. */
-    val travelMinutes: Int = 0
+    val travelMinutes: Int = 0,
+    /** Who is coming, and what each one answered. */
+    val attendees: List<com.shoughi.calendar.domain.Attendees.Person> = emptyList()
 )
 
 @Composable
@@ -155,6 +160,10 @@ internal fun EventEditorSheet(
     // How long it takes to get there. The phone can then say when to set off, which is the thing a
     // calendar is actually for on the morning of.
     var travelMinutes by remember { mutableStateOf(initial?.travelMinutes ?: 0) }
+    // Who is coming. A record he keeps rather than a message that leaves the phone: there is no
+    // server here to invite from, and saying so is better than a button that pretends.
+    var attendees by remember { mutableStateOf(initial?.attendees ?: emptyList()) }
+    var attendeeDraft by remember { mutableStateOf("") }
     var note by remember { mutableStateOf(initial?.note ?: "") }
     var url by remember { mutableStateOf(initial?.url ?: "") }
     var pickerOpen by remember { mutableStateOf(false) }
@@ -646,6 +655,76 @@ internal fun EventEditorSheet(
                 minLines = 2,
                 textStyle = MaterialTheme.typography.bodyMedium
             )
+
+            SectionLabel(stringResource(R.string.editor_attendees))
+            OutlinedTextField(
+                value = attendeeDraft,
+                onValueChange = { attendeeDraft = it },
+                modifier = Modifier.fillMaxWidth().testTag("editor-attendee-field"),
+                placeholder = { Text(stringResource(R.string.editor_attendee_add)) },
+                singleLine = true,
+                textStyle = MaterialTheme.typography.bodyMedium,
+                trailingIcon = {
+                    if (attendeeDraft.isNotBlank()) {
+                        TextButton(
+                            onClick = {
+                                val name = attendeeDraft.trim()
+                                if (name.isNotEmpty() && attendees.none { it.name == name }) {
+                                    attendees = attendees + com.shoughi.calendar.domain.Attendees.Person(
+                                        name,
+                                        com.shoughi.calendar.domain.AttendeeStatus.INVITED
+                                    )
+                                }
+                                attendeeDraft = ""
+                            },
+                            modifier = Modifier.testTag("editor-attendee-add")
+                        ) { Text(stringResource(R.string.editor_attendee_confirm)) }
+                    }
+                }
+            )
+            // One tap walks the answer: invited, coming, maybe, not coming. The colour says which
+            // without a word being read.
+            attendees.forEach { person ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = person.name,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(
+                        onClick = {
+                            attendees = attendees.map {
+                                if (it.name == person.name) it.copy(status = it.status.next()) else it
+                            }
+                        },
+                        modifier = Modifier.testTag("editor-attendee-${person.name}")
+                    ) {
+                        Text(
+                            text = attendeeLabel(person.status),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = when (person.status) {
+                                com.shoughi.calendar.domain.AttendeeStatus.ACCEPTED -> MaterialTheme.colorScheme.primary
+                                com.shoughi.calendar.domain.AttendeeStatus.DECLINED -> MaterialTheme.colorScheme.error
+                                else -> MaterialTheme.colorScheme.onSurfaceVariant
+                            }
+                        )
+                    }
+                    IconButton(
+                        onClick = { attendees = attendees.filterNot { it.name == person.name } },
+                        modifier = Modifier.testTag("editor-attendee-remove-${person.name}")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Close,
+                            contentDescription = stringResource(R.string.editor_attendee_remove),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
             Spacer(Modifier.height(6.dp))
             OutlinedTextField(
                 value = url,
@@ -718,7 +797,8 @@ internal fun EventEditorSheet(
                                     if (recurrence == Recurrence.MONTHLY_WEEKDAY) weekOfMonth else null,
                                 until = if (endMode == RepeatEnd.DATE) repeatUntil else null,
                                 zone = eventZone,
-                                travelMinutes = travelMinutes
+                                travelMinutes = travelMinutes,
+                                attendees = attendees
                             )
                         )
                     }
@@ -796,6 +876,15 @@ private fun StepRow(
             Text("+", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
+}
+
+/** The answer, in one word: invited, coming, maybe, not coming. */
+@Composable
+internal fun attendeeLabel(status: com.shoughi.calendar.domain.AttendeeStatus): String = when (status) {
+    com.shoughi.calendar.domain.AttendeeStatus.INVITED -> stringResource(R.string.attendee_invited)
+    com.shoughi.calendar.domain.AttendeeStatus.ACCEPTED -> stringResource(R.string.attendee_accepted)
+    com.shoughi.calendar.domain.AttendeeStatus.MAYBE -> stringResource(R.string.attendee_maybe)
+    com.shoughi.calendar.domain.AttendeeStatus.DECLINED -> stringResource(R.string.attendee_declined)
 }
 
 /** "بدون" or "٣٠ دقيقة": the travel time in the words the row shows. */

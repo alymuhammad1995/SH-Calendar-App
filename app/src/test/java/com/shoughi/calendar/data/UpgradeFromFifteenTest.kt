@@ -93,7 +93,7 @@ class UpgradeFromFifteenTest {
                 CalendarDatabase.MIGRATION_13_14, CalendarDatabase.MIGRATION_14_15,
                 CalendarDatabase.MIGRATION_15_16, CalendarDatabase.MIGRATION_16_17,
                 CalendarDatabase.MIGRATION_17_18, CalendarDatabase.MIGRATION_18_19,
-                CalendarDatabase.MIGRATION_19_20, CalendarDatabase.MIGRATION_20_21, CalendarDatabase.MIGRATION_21_22
+                CalendarDatabase.MIGRATION_19_20, CalendarDatabase.MIGRATION_20_21, CalendarDatabase.MIGRATION_21_22, CalendarDatabase.MIGRATION_22_23
             )
             .allowMainThreadQueries()
             .build()

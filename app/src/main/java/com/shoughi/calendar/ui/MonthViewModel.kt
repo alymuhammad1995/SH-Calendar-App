@@ -676,7 +676,8 @@ class MonthViewModel(application: Application) : AndroidViewModel(application) {
         recurrenceWeekOfMonth: Int? = null,
         until: java.time.LocalDate? = null,
         zone: java.time.ZoneId? = null,
-        travelMinutes: Int = 0
+        travelMinutes: Int = 0,
+        attendees: List<com.shoughi.calendar.domain.Attendees.Person> = emptyList()
     ) {
         viewModelScope.launch {
             if (id == null) {
@@ -702,6 +703,7 @@ class MonthViewModel(application: Application) : AndroidViewModel(application) {
                 )
                 if (until != null) repository.setUntil(saved, until)
                 database.eventDao().setTravel(saved, travelMinutes)
+                database.eventDao().setAttendees(saved, com.shoughi.calendar.domain.Attendees.encode(attendees))
                 // A new event's reminders are armed here too. They were not: only an edit re-armed
                 // them, so an event made in the editor stayed silent until the next reboot.
                 repository.byId(saved)?.let { armReminders(it) }
@@ -721,6 +723,7 @@ class MonthViewModel(application: Application) : AndroidViewModel(application) {
                     url = url
                 )
                 database.eventDao().setTravel(id, travelMinutes)
+                database.eventDao().setAttendees(id, com.shoughi.calendar.domain.Attendees.encode(attendees))
                 scheduler.cancelAll(id)
                 repository.byId(id)?.let { armReminders(it) }
             }

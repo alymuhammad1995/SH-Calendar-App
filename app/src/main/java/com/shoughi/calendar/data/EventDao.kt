@@ -39,6 +39,9 @@ interface EventDao {
     @Query("SELECT COUNT(*) FROM events WHERE deletedAt IS NULL")
     suspend fun count(): Int
 
+    @Query("UPDATE events SET attendees = :attendees WHERE id = :id")
+    suspend fun setAttendees(id: Long, attendees: String)
+
     /** The travel time is its own small write: it is set from one row and read by the alarm. */
     @Query("UPDATE events SET travelMinutes = :minutes WHERE id = :id")
     suspend fun setTravel(id: Long, minutes: Int)

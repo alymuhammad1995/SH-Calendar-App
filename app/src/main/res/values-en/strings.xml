@@ -60,6 +60,14 @@
     <string name="editor_travel_none">None</string>
     <string name="editor_travel_minutes">%1$s min</string>
     <string name="leave_now_body">Time to leave · %1$s</string>
+    <string name="editor_attendees">Guests</string>
+    <string name="editor_attendee_add">Add a name</string>
+    <string name="editor_attendee_confirm">Add</string>
+    <string name="editor_attendee_remove">Remove guest</string>
+    <string name="attendee_invited">Invited</string>
+    <string name="attendee_accepted">Coming</string>
+    <string name="attendee_maybe">Maybe</string>
+    <string name="attendee_declined">Not coming</string>
     <string name="settings_icon">App icon</string>
     <string name="icon_date">The date</string>
     <string name="icon_fixed">Fixed</string>

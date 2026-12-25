@@ -41,7 +41,7 @@ if expected_version <= 15:
     sys.exit(0)
 
 columns = [row[1] for row in db.execute("PRAGMA table_info(events)").fetchall()]
-for column in ("recurrenceInterval", "recurrenceCount", "recurrenceWeekday", "recurrenceWeekOfMonth", "zoneId", "travelMinutes"):
+for column in ("recurrenceInterval", "recurrenceCount", "recurrenceWeekday", "recurrenceWeekOfMonth", "zoneId", "travelMinutes", "attendees"):
     if column not in columns:
         print("missing column", column)
         sys.exit(1)

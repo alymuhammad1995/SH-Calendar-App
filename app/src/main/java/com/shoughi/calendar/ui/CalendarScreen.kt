@@ -915,7 +915,8 @@ fun CalendarScreen(
                                 recurrenceWeekOfMonth = draft.recurrenceWeekOfMonth,
                                 until = draft.until,
                                 zone = draft.zone,
-                                travelMinutes = draft.travelMinutes
+                                travelMinutes = draft.travelMinutes,
+                                attendees = draft.attendees
                             )
                             haptics.saved()
                             sheet = CalendarSheet.NONE

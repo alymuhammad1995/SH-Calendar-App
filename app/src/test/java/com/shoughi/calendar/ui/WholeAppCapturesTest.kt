@@ -64,7 +64,10 @@ class WholeAppCapturesTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private val today: LocalDate = LocalDate.now()
+    // Pinned rather than taken from the clock: on the day the week runs from December into January
+    // the week header says «٢٦ – ١ يناير» and carries no «ديسمبر» at all, which made a passing test
+    // fail on one Saturday a year. The date is the middle of a week inside one month.
+    private val today: LocalDate = LocalDate.of(2026, 12, 22)
     private val hijri = HijriConverter.fromGregorian(today)
 
     private val events = listOf(
