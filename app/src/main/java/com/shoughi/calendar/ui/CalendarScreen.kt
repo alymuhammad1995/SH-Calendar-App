@@ -262,6 +262,12 @@ fun CalendarScreen(
         }
     }
 
+    // Birthdays are read once when the app opens: a birthday added to the phone then shows up here
+    // without anyone pressing anything.
+    LaunchedEffect(Unit) {
+        viewModel.refreshBirthdays()
+    }
+
     LaunchedEffect(Unit) {
         val answer = com.shoughi.calendar.data.UpdateChecker.onOpen(
             context,
@@ -525,6 +531,14 @@ fun CalendarScreen(
     // launcher throws the moment the screen is drawn, which took the instrumented suite down. So it
     // is only made when there is something to answer it, and the two rows simply do nothing without.
     val registryOwner = androidx.activity.compose.LocalActivityResultRegistryOwner.current
+    val contactsPermission = if (registryOwner != null) {
+        androidx.activity.compose.rememberLauncherForActivityResult(
+            androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+        ) { granted ->
+            BirthdaysSetting.set(context, granted)
+            if (granted) viewModel.refreshBirthdays()
+        }
+    } else null
     val icsExport = if (registryOwner != null) {
         androidx.activity.compose.rememberLauncherForActivityResult(
             androidx.activity.result.contract.ActivityResultContracts.CreateDocument("text/calendar")
@@ -549,6 +563,18 @@ fun CalendarScreen(
                 mode = ThemeSettings.mode,
                 onPick = { picked -> ThemeSettings.set(context, picked) },
                 weekStart = viewModel.firstDayOfWeek,
+                birthdays = BirthdaysSetting.get(context),
+                onBirthdays = { wanted ->
+                    if (!wanted) {
+                        BirthdaysSetting.set(context, false)
+                    } else if (com.shoughi.calendar.data.BirthdayReader.allowed(context)) {
+                        BirthdaysSetting.set(context, true)
+                        viewModel.refreshBirthdays()
+                    } else if (contactsPermission != null) {
+                        // The permission is asked the moment he asks for birthdays, and never before.
+                        contactsPermission.launch(android.Manifest.permission.READ_CONTACTS)
+                    }
+                },
                 weekNumbers = WeekNumbersSetting.get(context),
                 onWeekNumbers = { shown -> WeekNumbersSetting.set(context, shown) },
                 defaultDuration = EventDefaultsSetting.get(context),

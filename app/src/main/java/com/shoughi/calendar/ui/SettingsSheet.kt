@@ -80,6 +80,9 @@ fun SettingsSheet(
     onPick: (ThemeMode) -> Unit,
     weekStart: java.time.DayOfWeek = java.time.DayOfWeek.SATURDAY,
     onWeekStart: (java.time.DayOfWeek) -> Unit = {},
+    birthdays: Boolean = false,
+    /** Turning it on may need the contacts permission, which the screen asks for. */
+    onBirthdays: (Boolean) -> Unit = {},
     weekNumbers: Boolean = false,
     onWeekNumbers: (Boolean) -> Unit = {},
     defaultDuration: Int = EventDefaultsSetting.DEFAULT,
@@ -193,6 +196,18 @@ fun SettingsSheet(
                     divider = false,
                     chevron = true,
                     onClick = { page = SettingsPage.WEEK_START }
+                )
+                SettingsRow(
+                    icon = Icons.Filled.DateRange,
+                    tint = TintSand,
+                    label = stringResource(R.string.settings_birthdays),
+                    value = stringResource(
+                        if (birthdays) R.string.settings_shown else R.string.settings_hidden
+                    ),
+                    tag = "row-birthdays",
+                    divider = true,
+                    chevron = false,
+                    onClick = { onBirthdays(!birthdays) }
                 )
                 SettingsRow(
                     icon = Icons.Filled.Numbers,

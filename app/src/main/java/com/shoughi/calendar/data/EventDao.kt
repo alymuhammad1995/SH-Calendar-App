@@ -58,6 +58,10 @@ interface EventDao {
     @Query("SELECT * FROM events WHERE id = :id")
     suspend fun byIdIncludingDeleted(id: Long): EventEntity?
 
+    /** Empties one calendar, which is how birthdays are refreshed from the contacts. */
+    @Query("DELETE FROM events WHERE calendarId = :calendarId")
+    suspend fun deleteByCalendar(calendarId: Long)
+
     /** Brings a tombstone back to life, which is what an undone delete needs. */
     @Query("UPDATE events SET deletedAt = NULL WHERE id = :id")
     suspend fun restoreTombstone(id: Long)

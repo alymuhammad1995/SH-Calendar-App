@@ -357,6 +357,49 @@ class MonthViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { taskDao.delete(id) }
     }
 
+    /**
+     * Reads the birthdays out of the contacts and keeps them in their own calendar, whole-day and
+     * repeating every year. Called when the app opens, so a birthday added to the phone shows up
+     * without anyone pressing anything.
+     */
+    fun refreshBirthdays() {
+        if (!BirthdaysSetting.get(getApplication())) return
+        if (!com.shoughi.calendar.data.BirthdayReader.allowed(getApplication())) return
+        viewModelScope.launch {
+            val birthdays = com.shoughi.calendar.data.BirthdayReader.read(getApplication())
+            val row = calendarDao.all().firstOrNull {
+                it.name == com.shoughi.calendar.domain.Birthdays.CALENDAR_NAME
+            } ?: run {
+                val id = calendarDao.insert(
+                    com.shoughi.calendar.data.CalendarEntity(
+                        name = com.shoughi.calendar.domain.Birthdays.CALENDAR_NAME,
+                        colorArgb = com.shoughi.calendar.domain.CalendarPalette.colorFor(2),
+                        defaultReminderMinutes = null
+                    )
+                )
+                calendarDao.byId(id)
+            } ?: return@launch
+            // Rebuilt rather than merged: the contacts are the source of truth, and a birthday
+            // removed from the phone should leave the calendar.
+            database.eventDao().deleteByCalendar(row.id)
+            val zone = ZoneId.systemDefault()
+            birthdays.forEach { birthday ->
+                val start = birthday.date.atTime(9, 0)
+                repository.add(
+                    com.shoughi.calendar.domain.QuickEvent(
+                        title = com.shoughi.calendar.domain.Birthdays.title(birthday.name),
+                        start = start,
+                        durationMinutes = 1440,
+                        allDay = true
+                    ),
+                    recurrence = Recurrence.YEARLY,
+                    reminders = emptyList(),
+                    calendarId = row.id
+                )
+            }
+        }
+    }
+
     /** Ordinary, important, urgent, and round again. */
     fun cycleTaskPriority(id: Long, current: Int) {
         viewModelScope.launch { taskDao.setPriority(id, (current + 1) % 3) }
