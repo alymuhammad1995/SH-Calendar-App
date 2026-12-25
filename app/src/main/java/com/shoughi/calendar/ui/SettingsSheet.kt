@@ -80,6 +80,8 @@ fun SettingsSheet(
     onPick: (ThemeMode) -> Unit,
     weekStart: java.time.DayOfWeek = java.time.DayOfWeek.SATURDAY,
     onWeekStart: (java.time.DayOfWeek) -> Unit = {},
+    deviceCalendars: Boolean = false,
+    onDeviceCalendars: (Boolean) -> Unit = {},
     birthdays: Boolean = false,
     /** Turning it on may need the contacts permission, which the screen asks for. */
     onBirthdays: (Boolean) -> Unit = {},
@@ -196,6 +198,18 @@ fun SettingsSheet(
                     divider = false,
                     chevron = true,
                     onClick = { page = SettingsPage.WEEK_START }
+                )
+                SettingsRow(
+                    icon = Icons.Filled.CalendarMonth,
+                    tint = TintTeal,
+                    label = stringResource(R.string.settings_device_calendars),
+                    value = stringResource(
+                        if (deviceCalendars) R.string.settings_shown else R.string.settings_hidden
+                    ),
+                    tag = "row-device-calendars",
+                    divider = true,
+                    chevron = false,
+                    onClick = { onDeviceCalendars(!deviceCalendars) }
                 )
                 SettingsRow(
                     icon = Icons.Filled.DateRange,

@@ -32,6 +32,7 @@
     <string name="duration_hour">ساعة</string>
     <string name="duration_hour_half">ساعة ونصف</string>
     <string name="duration_two_hours">ساعتين</string>
+    <string name="settings_device_calendars">تقويم الجهاز</string>
     <string name="settings_birthdays">أعياد الميلاد</string>
     <string name="settings_week_numbers">أرقام الأسابيع</string>
     <string name="settings_shown">ظاهرة</string>

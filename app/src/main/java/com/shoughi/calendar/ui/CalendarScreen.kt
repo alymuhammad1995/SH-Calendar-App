@@ -313,11 +313,42 @@ fun CalendarScreen(
         val row = calendars.firstOrNull { it.name == com.shoughi.calendar.domain.NationalOccasions.CALENDAR_NAME }
         nationalOccasionEvents(rangeStart, rangeEnd, row, arabic)
     }
-    val eventsWithOccasions = remember(visibleEvents, occasionEvents, nationalEvents) {
+    // The phone's own calendars, read and never written. They are events like any other on screen,
+    // with negative ids so nothing can mistake one for a row this app owns.
+    val deviceOn = remember { DeviceCalendarSetting.get(context) }
+    var deviceEvents by remember { mutableStateOf<List<com.shoughi.calendar.data.CalendarEvent>>(emptyList()) }
+    LaunchedEffect(deviceOn, rangeStart, expandedEnd, viewModel.visibleMonth) {
+        deviceEvents = if (!deviceOn || !com.shoughi.calendar.data.DeviceCalendarReader.allowed(context)) {
+            emptyList()
+        } else {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                val hiddenCalendars = DeviceCalendarSetting.hidden(context)
+                com.shoughi.calendar.data.DeviceCalendarReader
+                    .events(context, rangeStart, expandedEnd)
+                    .filter { it.calendarId !in hiddenCalendars }
+                    .map { device ->
+                        com.shoughi.calendar.data.CalendarEvent(
+                            id = -device.id,
+                            title = device.title,
+                            start = device.start,
+                            durationMinutes = device.durationMinutes,
+                            allDay = device.allDay,
+                            note = device.note,
+                            location = device.location,
+                            reminders = emptyList(),
+                            calendarId = -device.calendarId,
+                            colorArgb = device.colorArgb
+                        )
+                    }
+            }
+        }
+    }
+
+    val eventsWithOccasions = remember(visibleEvents, occasionEvents, nationalEvents, deviceEvents) {
         val computed = occasionEvents + nationalEvents
         visibleEvents + computed.filter { occasion ->
             visibleEvents.none { it.start.toLocalDate() == occasion.start.toLocalDate() && it.title == occasion.title }
-        }
+        } + deviceEvents
     }
     val expanded = remember(eventsWithOccasions, rangeStart, expandedEnd) {
         val deviceZone = java.time.ZoneId.systemDefault()
@@ -427,7 +458,14 @@ fun CalendarScreen(
             onNext = viewModel::nextMonth,
             onToday = viewModel::goToToday,
             onSelect = { viewModel.select(it) },
-            onEventClick = { id, _ -> editorFor = id; sheet = CalendarSheet.EDITOR },
+            onEventClick = { id, _ ->
+                // An event read from the phone's own calendar is not ours to edit: it lives in the
+                // app that owns it, and opening this editor would offer a save that changes nothing.
+                if (id > 0) {
+                    editorFor = id
+                    sheet = CalendarSheet.EDITOR
+                }
+            },
             onEventTimeChanged = { id, start, duration -> viewModel.changeEventTime(id, start, duration) },
             showWeekNumbers = WeekNumbersSetting.get(context),
             onJumpToDate = { jumpOpen = true },
@@ -538,6 +576,11 @@ fun CalendarScreen(
     // launcher throws the moment the screen is drawn, which took the instrumented suite down. So it
     // is only made when there is something to answer it, and the two rows simply do nothing without.
     val registryOwner = androidx.activity.compose.LocalActivityResultRegistryOwner.current
+    val calendarPermission = if (registryOwner != null) {
+        androidx.activity.compose.rememberLauncherForActivityResult(
+            androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+        ) { granted -> DeviceCalendarSetting.set(context, granted) }
+    } else null
     val contactsPermission = if (registryOwner != null) {
         androidx.activity.compose.rememberLauncherForActivityResult(
             androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
@@ -570,6 +613,17 @@ fun CalendarScreen(
                 mode = ThemeSettings.mode,
                 onPick = { picked -> ThemeSettings.set(context, picked) },
                 weekStart = viewModel.firstDayOfWeek,
+                deviceCalendars = DeviceCalendarSetting.get(context),
+                onDeviceCalendars = { wanted ->
+                    if (!wanted) {
+                        DeviceCalendarSetting.set(context, false)
+                        deviceEvents = emptyList()
+                    } else if (com.shoughi.calendar.data.DeviceCalendarReader.allowed(context)) {
+                        DeviceCalendarSetting.set(context, true)
+                    } else if (calendarPermission != null) {
+                        calendarPermission.launch(android.Manifest.permission.READ_CALENDAR)
+                    }
+                },
                 birthdays = BirthdaysSetting.get(context),
                 onBirthdays = { wanted ->
                     if (!wanted) {
