@@ -16,6 +16,9 @@
     <string name="snooze_ten">تأجيل ١٠ دقايق</string>
     <string name="widget_description">مواعيدك القادمة</string>
     <string name="widget_month_description">الشهر كامل</string>
+    <string name="widget_agenda_label">الأجندة</string>
+    <string name="widget_agenda_description">المواعيد القادمة</string>
+    <string name="widget_agenda_title">القادم</string>
     <string name="widget_day_description">تاريخ اليوم</string>
     <string name="widget_strip_description">التاريخ في سطر</string>
     <string name="settings_appearance">المظهر</string>

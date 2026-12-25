@@ -16,5 +16,6 @@ object CalendarWidgets {
         ShCalendarMonthWidget.updateAll(context)
         ShCalendarDayWidget.updateAll(context)
         ShCalendarStripWidget.updateAll(context)
+        ShCalendarAgendaWidget.updateAll(context)
     }
 }

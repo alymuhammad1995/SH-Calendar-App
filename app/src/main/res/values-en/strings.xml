@@ -15,6 +15,9 @@
     <string name="reminder_now">Reminder</string>
     <string name="snooze_ten">Snooze 10 minutes</string>
     <string name="widget_month_description">The whole month</string>
+    <string name="widget_agenda_label">Agenda</string>
+    <string name="widget_agenda_description">What is next</string>
+    <string name="widget_agenda_title">Next</string>
     <string name="widget_day_description">Today\'s date</string>
     <string name="widget_strip_description">The date on one line</string>
     <string name="settings_appearance">Appearance</string>
