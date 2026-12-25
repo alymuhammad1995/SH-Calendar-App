@@ -634,6 +634,21 @@ fun CalendarScreen(
                 mode = ThemeSettings.mode,
                 onPick = { picked -> ThemeSettings.set(context, picked) },
                 weekStart = viewModel.firstDayOfWeek,
+                morningSummary = MorningSummarySetting.enabled(context),
+                onMorningSummary = { wanted ->
+                    MorningSummarySetting.setEnabled(context, wanted)
+                    // Armed or taken away at the moment he asks, so the switch means what it says.
+                    if (wanted) {
+                        com.shoughi.calendar.alarm.MorningSummary.schedule(context)
+                    } else {
+                        com.shoughi.calendar.alarm.MorningSummary.cancel(context)
+                    }
+                },
+                morningTime = MorningSummarySetting.time(context),
+                onMorningTime = { time ->
+                    MorningSummarySetting.setTime(context, time)
+                    com.shoughi.calendar.alarm.MorningSummary.schedule(context)
+                },
                 appLock = AppLockSetting.enabled(context),
                 onAppLock = { wanted ->
                     // Turning it on without a phone lock to ask with would lock him out of his own

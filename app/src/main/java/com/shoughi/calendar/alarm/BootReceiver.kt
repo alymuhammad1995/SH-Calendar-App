@@ -41,6 +41,8 @@ class BootReceiver : BroadcastReceiver() {
                         }
                     }
                 }
+                // The morning summary is one alarm a day, and a reboot loses it.
+                com.shoughi.calendar.alarm.MorningSummary.schedule(appContext)
                 // The date widget's midnight alarm does not survive a reboot, so arm it again.
                 com.shoughi.calendar.widget.ShCalendarDayWidget.scheduleNextTick(appContext)
             } finally {

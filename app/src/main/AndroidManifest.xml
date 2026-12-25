@@ -41,6 +41,10 @@
             android:exported="false" />
 
         <receiver
+            android:name=".alarm.MorningSummaryReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".alarm.BootReceiver"
             android:exported="true">
             <intent-filter>

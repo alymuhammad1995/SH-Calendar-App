@@ -32,6 +32,10 @@
     <string name="duration_hour">ساعة</string>
     <string name="duration_hour_half">ساعة ونصف</string>
     <string name="duration_two_hours">ساعتين</string>
+    <string name="settings_morning_summary">ملخص الصباح</string>
+    <string name="morning_summary_title">اليوم</string>
+    <string name="morning_summary_channel">ملخص الصباح</string>
+    <string name="morning_summary_time">وقت الملخص</string>
     <string name="settings_app_lock">قفل التطبيق</string>
     <string name="lock_title">التقويم مقفل</string>
     <string name="lock_unlock">فتح</string>

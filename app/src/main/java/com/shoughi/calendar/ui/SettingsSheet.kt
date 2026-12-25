@@ -81,6 +81,10 @@ fun SettingsSheet(
     onPick: (ThemeMode) -> Unit,
     weekStart: java.time.DayOfWeek = java.time.DayOfWeek.SATURDAY,
     onWeekStart: (java.time.DayOfWeek) -> Unit = {},
+    morningSummary: Boolean = false,
+    onMorningSummary: (Boolean) -> Unit = {},
+    morningTime: java.time.LocalTime = com.shoughi.calendar.domain.MorningSummaryTime.DEFAULT,
+    onMorningTime: (java.time.LocalTime) -> Unit = {},
     appLock: Boolean = false,
     onAppLock: (Boolean) -> Unit = {},
     deviceCalendars: Boolean = false,
@@ -202,6 +206,36 @@ fun SettingsSheet(
                     chevron = true,
                     onClick = { page = SettingsPage.WEEK_START }
                 )
+                SettingsRow(
+                    icon = Icons.Filled.CalendarMonth,
+                    tint = TintSand,
+                    label = stringResource(R.string.settings_morning_summary),
+                    value = if (morningSummary) {
+                        com.shoughi.calendar.domain.DateNames.clockCompact(
+                            morningTime.hour, morningTime.minute, arabic
+                        )
+                    } else {
+                        stringResource(R.string.settings_hidden)
+                    },
+                    tag = "row-morning-summary",
+                    divider = true,
+                    chevron = false,
+                    onClick = { onMorningSummary(!morningSummary) }
+                )
+                if (morningSummary) {
+                    SettingsRow(
+                        icon = Icons.Filled.DateRange,
+                        tint = TintTeal,
+                        label = stringResource(R.string.morning_summary_time),
+                        value = com.shoughi.calendar.domain.DateNames.clockCompact(
+                            morningTime.hour, morningTime.minute, arabic
+                        ),
+                        tag = "row-morning-time",
+                        divider = true,
+                        chevron = true,
+                        onClick = { page = SettingsPage.MORNING_TIME }
+                    )
+                }
                 SettingsRow(
                     icon = Icons.Filled.Lock,
                     tint = TintSand,
@@ -613,6 +647,46 @@ fun SettingsSheet(
             }
         }
 
+        SettingsPage.MORNING_TIME -> OptionPage(
+            title = stringResource(R.string.morning_summary_time),
+            onBack = { page = SettingsPage.ROOT }
+        ) {
+            SettingsCard {
+                // The hour, then the quarter hour: a summary at 7:05 is not a thing anyone asks for.
+                SettingsRow(
+                    label = "− " + com.shoughi.calendar.domain.DateNames.hourLabel(
+                        morningTime.hour, arabic
+                    ),
+                    tag = "morning-hour-down",
+                    divider = false,
+                    onClick = {
+                        onMorningTime(com.shoughi.calendar.domain.MorningSummaryTime.shift(morningTime, hours = -1))
+                    }
+                )
+                SettingsRow(
+                    label = "+ " + com.shoughi.calendar.domain.DateNames.hourLabel(
+                        (morningTime.hour + 1) % 24, arabic
+                    ),
+                    tag = "morning-hour-up",
+                    divider = true,
+                    onClick = {
+                        onMorningTime(com.shoughi.calendar.domain.MorningSummaryTime.shift(morningTime, hours = 1))
+                    }
+                )
+                SettingsRow(
+                    label = stringResource(R.string.morning_summary_time) + " · " +
+                        com.shoughi.calendar.domain.DateNames.clockCompact(
+                            morningTime.hour, morningTime.minute, arabic
+                        ),
+                    tag = "morning-time-value",
+                    divider = true,
+                    onClick = {
+                        onMorningTime(com.shoughi.calendar.domain.MorningSummaryTime.shift(morningTime, minutes = 15))
+                    }
+                )
+            }
+        }
+
         SettingsPage.DEFAULT_DURATION -> OptionPage(
             title = stringResource(R.string.settings_default_duration),
             onBack = { page = SettingsPage.ROOT }
@@ -820,7 +894,7 @@ fun SettingsSheet(
 
 /** Which screen the sheet is showing: the list of rows, or the page one of them opens. */
 private enum class SettingsPage {
-    ROOT, THEME, WEEK_START, DEFAULT_DURATION, DEFAULT_SCREEN, MONTH_DISPLAY, PRIMARY_CALENDAR, HIJRI_DATE, LANGUAGE, DIGITS, FONT,
+    ROOT, THEME, WEEK_START, MORNING_TIME, DEFAULT_DURATION, DEFAULT_SCREEN, MONTH_DISPLAY, PRIMARY_CALENDAR, HIJRI_DATE, LANGUAGE, DIGITS, FONT,
     WIDGET_STYLE, WORLD_CLOCK, WORLD_CLOCK_ADD, GOOGLE_SYNC
 }
 
