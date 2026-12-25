@@ -18,6 +18,11 @@ class MainActivity : ComponentActivity() {
     /** True while the calendar is behind the lock. */
     private val locked = androidx.compose.runtime.mutableStateOf(false)
 
+    /** True until he has read the three lines shown on the very first open. */
+    private val firstRun = androidx.compose.runtime.mutableStateOf(
+        com.shoughi.calendar.ui.FirstRunSetting.needed(this)
+    )
+
     /**
      * The phone's own confirmation: fingerprint, face, PIN, pattern or password, whichever it has.
      * The app keeps no secret of its own.
@@ -119,6 +124,15 @@ class MainActivity : ComponentActivity() {
                         // covered, it is not drawn at all.
                         if (locked.value) {
                             com.shoughi.calendar.ui.LockScreen(onUnlock = { askToUnlock() })
+                        } else if (firstRun.value) {
+                            // The first open of a fresh install: three lines about what the calendar
+                            // does, then the calendar itself and never this screen again.
+                            com.shoughi.calendar.ui.WelcomeScreen(
+                                onStart = {
+                                    com.shoughi.calendar.ui.FirstRunSetting.done(this@MainActivity)
+                                    firstRun.value = false
+                                }
+                            )
                         } else {
                             CalendarScreen(arabic = arabic)
                         }

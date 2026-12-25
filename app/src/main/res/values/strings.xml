@@ -47,6 +47,14 @@
     <string name="settings_declined_events">المواعيد المرفوضة</string>
     <string name="settings_birthdays">أعياد الميلاد</string>
     <string name="settings_today_notification">إشعار مواعيد اليوم</string>
+    <string name="welcome_title">أهلاً بيك</string>
+    <string name="welcome_add_title">أضف موعد</string>
+    <string name="welcome_add_hint">بالزر + أو اكتبه بالعربي</string>
+    <string name="welcome_move_title">اتنقّل بسهولة</string>
+    <string name="welcome_move_hint">اسحب لتغيير الشهر، واضغط اليوم لفتحه</string>
+    <string name="welcome_setup_title">خلّيه على مزاجك</string>
+    <string name="welcome_setup_hint">التقويم والمناسبات والتذكيرات في الإعدادات</string>
+    <string name="welcome_start">يلا نبدأ</string>
     <string name="settings_icon">شعار التطبيق</string>
     <string name="icon_date">التاريخ</string>
     <string name="icon_fixed">ثابت</string>
